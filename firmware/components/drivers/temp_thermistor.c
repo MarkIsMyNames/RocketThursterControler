@@ -1,0 +1,79 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "check.h"
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
+#include "pins.h"
+#include "sdkconfig.h"
+#include "temp_source.h"
+#include "thermistor.h"
+
+enum { TEMP_SAMPLES = 8, SUPPLY_MV = BOARD_SUPPLY_MV };
+
+static adc_oneshot_unit_handle_t adc_unit;
+static adc_cali_handle_t adc_cali;
+
+static const thermistor_cfg_t THERMISTOR_CFG = {.mv_min = (float)CONFIG_ROCKET_ADC_MV_MIN,
+                                                .mv_max = (float)CONFIG_ROCKET_ADC_MV_MAX,
+                                                .supply_mv = (float)SUPPLY_MV,
+                                                .fixed_ohm = (float)CONFIG_ROCKET_FIXED_OHM,
+                                                .ntc_ohm = (float)CONFIG_ROCKET_NTC_OHM,
+                                                .beta = (float)CONFIG_ROCKET_NTC_BETA};
+
+_Static_assert(CONFIG_ROCKET_ADC_MV_MAX < SUPPLY_MV, "valid divider range must sit below the supply");
+_Static_assert(CONFIG_ROCKET_ADC_MV_MIN < CONFIG_ROCKET_ADC_MV_MAX, "valid divider range must not be empty");
+
+/* GPIO36 = ADC1 channel 0; 12 dB attenuation covers the full divider swing */
+bool temp_init(void) {
+  const adc_oneshot_unit_init_cfg_t unit_cfg = {
+      .unit_id = ADC_UNIT_1, .clk_src = ADC_RTC_CLK_SRC_DEFAULT, .ulp_mode = ADC_ULP_MODE_DISABLE};
+  const adc_oneshot_chan_cfg_t chan_cfg = {.atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12};
+  const adc_cali_line_fitting_config_t cali_cfg = {
+      .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12, .default_vref = 0U};
+  CHECK(adc_unit == NULL);
+  CHECK(adc_cali == NULL);
+  if (adc_oneshot_new_unit(&unit_cfg, &adc_unit) != ESP_OK) {
+    return false;
+  }
+  if (adc_oneshot_config_channel(adc_unit, ADC_CHANNEL_0, &chan_cfg) != ESP_OK) {
+    return false;
+  }
+  return adc_cali_create_scheme_line_fitting(&cali_cfg, &adc_cali) == ESP_OK;
+}
+
+static bool read_mean_mv(uint32_t* mv) {
+  CHECK(mv != NULL);
+  CHECK(adc_unit != NULL && adc_cali != NULL);
+  uint32_t sum = 0U;
+  for (uint32_t i = 0U; i < (uint32_t)TEMP_SAMPLES; i++) {
+    int sample_mv = 0;
+    if (adc_oneshot_get_calibrated_result(adc_unit, adc_cali, ADC_CHANNEL_0, &sample_mv) != ESP_OK) {
+      return false;
+    }
+    if (sample_mv < 0) {
+      return false;
+    }
+    sum += (uint32_t)sample_mv;
+  }
+  *mv = sum / (uint32_t)TEMP_SAMPLES;
+  return true;
+}
+
+bool temp_read(int16_t* celsius) {
+  CHECK(celsius != NULL);
+  CHECK(adc_unit != NULL);
+  uint32_t mv = 0U;
+  float c = 0.0F;
+  if (!read_mean_mv(&mv)) {
+    return false;
+  }
+  if (!thermistor_mv_to_celsius(&THERMISTOR_CFG, mv, &c)) {
+    return false;
+  }
+  CHECK(c > (float)INT16_MIN && c < (float)INT16_MAX);
+  *celsius = (int16_t)c;
+  return true;
+}

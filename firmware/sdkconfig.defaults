@@ -1,0 +1,2 @@
+# WCET estimates assume the 240 MHz clock
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y

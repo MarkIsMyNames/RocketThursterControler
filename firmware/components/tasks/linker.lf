@@ -1,0 +1,26 @@
+# Safety and control code and data stay in IRAM/DRAM so they don't fault while the cache is off; a flash write still stalls both cores
+[mapping:tasks]
+archive: libtasks.a
+entries:
+  safety_task (noflash)
+  safety_recheck (noflash)
+  isr (noflash)
+  control_task (noflash)
+  control_logic (noflash)
+
+[mapping:core_control]
+archive: libcore.a
+entries:
+  engine (noflash)
+  thrust (noflash)
+  profile (noflash)
+  fuel (noflash)
+  ring (noflash)
+  ring_lock_freertos (noflash)
+  mission_clock (noflash)
+
+[mapping:drivers_control]
+archive: libdrivers.a
+entries:
+  valve_sg90 (noflash)
+  rtc_state (noflash)

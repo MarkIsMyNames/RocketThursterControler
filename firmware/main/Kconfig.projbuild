@@ -1,0 +1,2 @@
+# Pulls the project-level rocket settings into menuconfig
+rsource "../Kconfig"

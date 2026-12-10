@@ -1,0 +1,178 @@
+#include "link_logic.h"
+
+#include <string.h>
+
+#include "check.h"
+#include "link.h"
+#include "profile.h"
+
+enum {
+  ID16_BITS = 16,
+  ID8_BITS = 8,
+  NIBBLE_BITS = 4,
+  BYTE_BITS = 8,
+  CRC_BYTES = 2,
+  ID_LOW_BYTE = 1,
+  ID_HIGH_BYTE = 2,
+  PROFILE_MIN_BYTES = 5,
+  /* largest frame queue (Kconfig range) plus the pending frame and one empty pop */
+  PUMP_TX_MAX = 1026
+};
+
+_Static_assert(DOWN_FRAME_MAX <= UINT8_MAX, "down_frame_t.len is one byte");
+
+void link_logic_init(link_logic_t* l, command_ids_t* ids) {
+  CHECK(l != NULL);
+  CHECK(ids != NULL);
+  (void)memset(l, 0, sizeof *l);
+  l->ids = ids;
+}
+
+bool down_frame_encode(const frame_t* f, down_frame_t* out) {
+  CHECK(f != NULL && out != NULL);
+  size_t len = 0U;
+  if (frame_encode(f, out->bytes, sizeof out->bytes, &len) != PROTO_OK) {
+    return false;
+  }
+  CHECK(len <= DOWN_FRAME_MAX);
+  out->len = (uint8_t)len;
+  return true;
+}
+
+static frame_t profile_ack(uint16_t id, bool accepted, uint8_t points) {
+  CHECK(points <= PROTO_MAX_POINTS);
+  CHECK(accepted || points == 0U);
+  const uint8_t field = (points == 0U) ? 0U : (uint8_t)(points - 1U);
+  return (frame_t){.type = FRAME_PROFILE_ACK,
+                   .body.profile_ack = {.id = id, .accepted = accepted, .points_minus_1 = field}};
+}
+
+static size_t on_reset(link_logic_t* l, const frame_t* f, ring_t* cmd_q, frame_t* out) {
+  CHECK(l != NULL && f != NULL && cmd_q != NULL && out != NULL);
+  CHECK(f->type == FRAME_RESET);
+  const uint8_t id = f->body.reset.id;
+  CHECK(l->ids != NULL);
+  if (!l->ids->has_reset_id || id_is_newer(id, l->ids->last_reset_id, ID8_BITS)) {
+    if (!ring_push_reject(cmd_q, f)) {
+      return 0U;
+    }
+    l->ids->last_reset_id = id;
+    l->ids->has_reset_id = true;
+  }
+  *out = (frame_t){.type = FRAME_RESET_ACK, .body.reset_ack.id = id};
+  return 1U;
+}
+
+static bool is_set_profile(const uint8_t* buf, size_t len) {
+  CHECK(buf != NULL);
+  CHECK(len <= PROTO_MAX_RX);
+  if (len < (size_t)PROFILE_MIN_BYTES) {
+    return false;
+  }
+  return ((unsigned)buf[0] >> NIBBLE_BITS) == (unsigned)FRAME_SET_PROFILE;
+}
+
+static frame_t reject_by_id(const uint8_t* buf) {
+  CHECK(buf != NULL);
+  const uint16_t id = (uint16_t)(buf[ID_LOW_BYTE] | ((unsigned)buf[ID_HIGH_BYTE] << BYTE_BITS));
+  const frame_t ack = profile_ack(id, false, 0U);
+  CHECK(!ack.body.profile_ack.accepted);
+  return ack;
+}
+
+/* over PROTO_MAX_FRAME the CRC can't be checked, so a SET_PROFILE header is enough to reject it by its ID */
+static size_t on_long_profile(const uint8_t* buf, size_t len, frame_t* out) {
+  CHECK(buf != NULL && out != NULL);
+  CHECK(len > PROTO_MAX_FRAME && len <= PROTO_MAX_RX);
+  if (!is_set_profile(buf, len)) {
+    return 0U;
+  }
+  *out = reject_by_id(buf);
+  return 1U;
+}
+
+/* the frame parsed up to its points, so reject it by the ID if the CRC holds */
+static size_t on_bad_profile(const uint8_t* buf, size_t len, frame_t* out) {
+  CHECK(buf != NULL && out != NULL);
+  CHECK(len <= PROTO_MAX_FRAME);
+  if (!is_set_profile(buf, len)) {
+    return 0U;
+  }
+  const uint16_t sent_crc = (uint16_t)(buf[len - CRC_BYTES] | ((unsigned)buf[len - 1U] << BYTE_BITS));
+  if (crc16_ccitt_false(buf, len - CRC_BYTES) != sent_crc) {
+    return 0U;
+  }
+  *out = reject_by_id(buf);
+  return 1U;
+}
+
+static size_t on_frame(link_logic_t* l, const frame_t* f, ring_t* cmd_q, frame_t* out) {
+  CHECK(l != NULL && f != NULL);
+  CHECK(cmd_q != NULL && out != NULL);
+  switch (f->type) {
+    case FRAME_RESET:
+      return on_reset(l, f, cmd_q, out);
+    case FRAME_SET_PROFILE:
+      (void)ring_push_reject(cmd_q, f);
+      return 0U;
+    case FRAME_STATS:
+    case FRAME_PROFILE_ACK:
+    case FRAME_RESET_ACK:
+    case FRAME_DIAG:
+    default:
+      return 0U;
+  }
+}
+
+size_t link_logic_on_rx(link_logic_t* l, const uint8_t* buf, size_t len, ring_t* cmd_q, frame_t* out, size_t out_cap) {
+  CHECK(l != NULL && buf != NULL && cmd_q != NULL && out != NULL);
+  CHECK(out_cap >= 1U && len <= PROTO_MAX_RX);
+  if (len > PROTO_MAX_FRAME) {
+    return on_long_profile(buf, len, out);
+  }
+  frame_t f;
+  const proto_status_t status = frame_decode(buf, len, &f);
+  if (status == PROTO_OK) {
+    return on_frame(l, &f, cmd_q, out);
+  }
+  if (status == PROTO_ERR_LENGTH || status == PROTO_ERR_RANGE) {
+    return on_bad_profile(buf, len, out);
+  }
+  return 0U;
+}
+
+size_t link_logic_on_result(link_logic_t* l, const profile_result_t* r, frame_t* out, size_t out_cap) {
+  CHECK(l != NULL && r != NULL && out != NULL);
+  CHECK(out_cap >= 1U);
+  CHECK(l->ids != NULL);
+  if (r->accepted && (!l->ids->has_profile_id || id_is_newer(r->id, l->ids->last_profile_id, ID16_BITS))) {
+    l->ids->last_profile_id = r->id;
+    l->ids->has_profile_id = true;
+  }
+  uint8_t points = 0U;
+  if (r->accepted) {
+    points = r->points;
+  }
+  out[0] = profile_ack(r->id, r->accepted, points);
+  return 1U;
+}
+
+void link_logic_pump_tx(link_logic_t* l, ring_t* frame_q) {
+  CHECK(l != NULL && frame_q != NULL);
+  CHECK(frame_q->elem == sizeof(down_frame_t));
+  const size_t bound = frame_q->mask + 2U;
+  CHECK(bound <= (size_t)PUMP_TX_MAX);
+  for (size_t i = 0U; i < bound && i < (size_t)PUMP_TX_MAX; i++) {
+    if (!l->has_pending) {
+      if (!ring_pop(frame_q, &l->pending)) {
+        return;
+      }
+      l->has_pending = true;
+    }
+    CHECK(l->pending.len <= DOWN_FRAME_MAX);
+    if (!link_send(l->pending.bytes, l->pending.len)) {
+      return;
+    }
+    l->has_pending = false;
+  }
+}

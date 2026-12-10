@@ -1,0 +1,11 @@
+{
+  "libraries": [
+    {
+      "name": "rocket",
+      "kind": "uv",
+      "path": "tools",
+      "tag_prefix": "v",
+      "extra_code": ["firmware", "bridge", "e2e", "config.json"]
+    }
+  ]
+}

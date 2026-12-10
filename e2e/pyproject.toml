@@ -1,0 +1,76 @@
+[project]
+name = "rocket-e2e"
+version = "0.1.0"
+description = "Repository-wide checks: NASA Power of 10 rules over the rocket firmware sources."
+requires-python = ">=3.13"
+dependencies = [
+    "lizard>=1.17",
+]
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9",
+    "mypy>=2.4",
+    "pip-audit>=2.10",
+    "pytest>=9.0",
+    "pytest-asyncio>=1.5",
+    "pytest-cov>=7.0",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+exclude-newer = "7 days"
+package = false
+
+# ---------- Tests: named *_test.py ----------
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["*_test.py"]
+pythonpath = ["."]
+addopts = "--strict-markers --strict-config -W error --cov=helpers --cov-report=term-missing --cov-fail-under=85"
+# shared workspace venv loads pytest-asyncio, which warns without this
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+omit = ["*_test.py"]
+
+# ---------- Lint: every rule on ----------
+[tool.ruff]
+line-length = 100
+preview = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",                                        # D rules: house rule, comments only where needed, so no docstring on every item
+    "missing-trailing-comma",                   # COM812: conflicts with the formatter (ruff docs)
+    "missing-copyright-notice",                 # CPY001: no copyright header in each file
+    "implicit-namespace-package",               # test folder run by path, not a package
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*_test.py" = [
+    "assert", # S101: assert is how pytest checks
+]
+
+# ---------- Types: strictest, tests excluded ----------
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["helpers"]
+warn_unreachable = true
+disallow_any_explicit = true
+warn_unused_configs = true
+disallow_any_unimported = true
+disallow_any_decorated = true
+enable_error_code = ["deprecated", "redundant-expr", "truthy-bool", "truthy-iterable", "ignore-without-code", "unused-awaitable", "possibly-undefined", "explicit-override", "mutable-override", "exhaustive-match", "redundant-self", "unimported-reveal"]
+
+[[tool.mypy.overrides]]
+# lizard ships no type hints
+module = ["lizard"]
+ignore_missing_imports = true
+
+# ---------- Security scanner ----------
+[tool.bandit]
+# Test files only: assert is how tests work (code-testing allows this group exclusion).
+exclude_dirs = ["*_test.py"]
