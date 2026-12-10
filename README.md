@@ -29,7 +29,7 @@ uv run bridge
 - Set `broker_uri` in `config.json` to the broker's IPv4 address (`mqtt://<ip>:1883`; the port defaults to 1883). The rocket does no DNS lookup, so `gen_config.py` and the bridge reject a host name. The committed value `mqtt://192.0.2.1:1883` is a placeholder from the documentation address range.
 - `topic_prefix` is a placeholder (`cs4447/teamX/rocket`) until the lecturer gives the real one.
 
-For CI, add the GitHub secrets `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_USER` and `MQTT_PASSWORD` (Settings, Secrets and variables, Actions). The firmware job needs them to run `gen_config.py`; dummy values build fine.
+CI and the tests use the placeholder values in `.env.example`, so no GitHub secrets are needed. Put real values only in your own `.env`.
 
 ## Configuration
 
@@ -45,7 +45,7 @@ For CI, add the GitHub secrets `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_USER` and `MQ
 | `WIFI_SSID`, `WIFI_PASSWORD` | `.env` | Wi-Fi network the rocket joins |
 | `MQTT_USER`, `MQTT_PASSWORD` | `.env` | Broker credentials (rocket and bridge) |
 
-`config.json` is committed and the ground cannot override its limits. `.env` is git-ignored; `.env.example` lists every key empty.
+`config.json` is committed and the ground cannot override its limits. `.env` is git-ignored; `.env.example` lists every key with a placeholder value.
 
 ## Parts and wiring
 

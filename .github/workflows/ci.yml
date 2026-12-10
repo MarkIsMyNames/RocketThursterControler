@@ -47,17 +47,14 @@ jobs:
   firmware:
     runs-on: ubuntu-latest
     container: espressif/idf:v5.4.1
-    env:
-      # gen_config.py needs every secret; the build only checks they exist
-      WIFI_SSID: ${{ secrets.WIFI_SSID }}
-      WIFI_PASSWORD: ${{ secrets.WIFI_PASSWORD }}
-      MQTT_USER: ${{ secrets.MQTT_USER }}
-      MQTT_PASSWORD: ${{ secrets.MQTT_PASSWORD }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # The build only checks the secrets exist; CI uses the placeholders
+      - name: Use placeholder secrets from .env.example
+        run: cp .env.example .env
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
       - name: Install analysis tools

@@ -199,7 +199,7 @@ MQTT topics:
 ## Config and secrets
 
 - One committed root `config.json` (protocol version, limits and constants, broker URI, topic prefix), shared by the rocket build and the ground bridge.
-- Secrets (Wi-Fi SSID/password, MQTT user/password) in git-ignored `.env`; committed `.env.example` lists every key empty.
+- Secrets (Wi-Fi SSID/password, MQTT user/password) in git-ignored `.env`; committed `.env.example` lists every key with a placeholder value, which CI and tests use.
 - Both are loaded and validated with markcom (`BaseAppConfig` + `BaseSecrets`). For the rocket, a build script run by `CMakeLists.txt` writes git-ignored `sdkconfig.defaults.local`, so values become Kconfig constants (range-checked by Kconfig and `_Static_assert`). Any missing or unknown key fails the build or start-up.
 
 ## Ground bridge (Python + markcom, headless)
