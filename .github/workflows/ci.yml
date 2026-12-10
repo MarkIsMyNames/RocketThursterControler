@@ -82,7 +82,7 @@ jobs:
           # host-built sources; ESP-IDF sources go through tidy_drivers.sh
           jq -r '.[].file' build-host/compile_commands.json | grep '/firmware/' | sort -u | xargs -r /usr/bin/clang-tidy -p build-host --quiet
           tools/tidy_drivers.sh
-          cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json --file-filter="$PWD/firmware/*"
+          cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json -i build-host
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport -I firmware/components/protocol/include firmware/main
       - name: Format check
         run: find firmware \( -name '*.c' -o -name '*.h' \) -not -path '*/coremqtt/*' -print0 | xargs -0 -r clang-format --dry-run --Werror

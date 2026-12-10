@@ -50,7 +50,7 @@ repos:
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff check .); fi; done;
           cmake -S firmware/test -B build-host > /dev/null;
           jq -r ".[].file" build-host/compile_commands.json | grep /firmware/ | sort -u | xargs -r clang-tidy -p build-host --quiet;
-          cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json --file-filter="*/firmware/*";
+          cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json -i build-host;
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport -I firmware/components/protocol/include firmware/main'
         language: system
         pass_filenames: false
