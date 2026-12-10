@@ -18,8 +18,9 @@ enum {
   IDS_SIZE_BITS = 8,
   PROFILE_SIZE_BITS = 16,
   TAG_SHIFT = IDS_SIZE_BITS + PROFILE_SIZE_BITS,
-  RTC_CLOCK_LAYOUT_VERSION = (RTC_LAYOUT_TAG << TAG_SHIFT) | (sizeof(profile_t) << IDS_SIZE_BITS) |
-      sizeof(command_ids_t),
+  TAG_BITS = RTC_LAYOUT_TAG << TAG_SHIFT,
+  PROFILE_BITS = sizeof(profile_t) << IDS_SIZE_BITS,
+  RTC_CLOCK_LAYOUT_VERSION = TAG_BITS | PROFILE_BITS | sizeof(command_ids_t),
   US_PER_DS = 100000,
   RESET_REASON_MAX = 15
 };
