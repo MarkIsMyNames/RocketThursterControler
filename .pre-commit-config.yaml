@@ -66,12 +66,18 @@ repos:
 
       - id: types
         name: Strict type check (mypy) and firmware build with -Werror
+        # Renovate bumps idf_version with the CI image (renovate.json); ~/esp/esp-idf must be updated to match by hand
+        # renovate: datasource=docker depName=espressif/idf
         entry: >-
-          bash -c 'set -e; export ESP_IDF_VERSION="${ESP_IDF_VERSION:-6.1}";
+          bash -c 'set -e; idf_version=v6.1.1;
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run mypy); fi; done;
           if [ -f firmware/CMakeLists.txt ]; then
-          ~/.espressif/python_env/idf6.1_py3.13_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight build;
-          ~/.espressif/python_env/idf6.1_py3.13_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build;
+          installed=$(git -C ~/esp/esp-idf describe --tags --exact-match 2>/dev/null || echo unknown);
+          if [ "$installed" != "$idf_version" ]; then echo "~/esp/esp-idf is $installed; check out $idf_version (see README)" >&2; exit 1; fi;
+          minor=${idf_version#v}; minor=${minor%.*}; export ESP_IDF_VERSION="$minor";
+          idf_python=$(ls -d ~/.espressif/python_env/idf${minor}_py*_env | tail -n 1)/bin/python;
+          "$idf_python" ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight build;
+          "$idf_python" ~/esp/esp-idf/tools/idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build;
           tools/tidy_drivers.sh; fi'
         language: system
         pass_filenames: false

@@ -13,7 +13,7 @@ Steps a change needs that the code, README and skills don't teach.
 ## Target-only code
 
 - Anything under `firmware/components/drivers`, `firmware/components/tasks` and `firmware/main` can't be linted by the host clang. Build `build/flight` and `build/bench` first, then run `tools/tidy_drivers.sh` (needs `jq`, the xtensa gcc on `PATH`, `IDF_PATH`, and esp-clang from `idf_tools.py install esp-clang`).
-- The pre-commit `types` hook hard-codes `~/.espressif/python_env/idf6.1_py3.13_env` and `~/esp/esp-idf`.
+- The pre-commit `types` hook pins the IDF version (`idf_version=`), which Renovate bumps with the CI image; it fails until `~/esp/esp-idf` is checked out at that tag, and finds the matching `~/.espressif/python_env/idf<major.minor>_py*_env` itself.
 
 ## Config changes
 

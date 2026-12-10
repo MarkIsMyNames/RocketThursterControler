@@ -2,5 +2,15 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>MarkIsMyNames/markcom"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "ESP-IDF version in the pre-commit types hook; same depName as the CI image, so both move in one PR",
+      "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+entry: >-\\s+bash -c 'set -e; idf_version=(?<currentValue>v[0-9.]+);"
+      ]
+    }
   ]
 }
