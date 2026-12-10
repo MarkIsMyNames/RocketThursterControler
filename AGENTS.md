@@ -1,0 +1,28 @@
+# Agent notes
+
+Steps a change needs that the code, README and skills don't teach.
+
+## ESP-IDF in this environment
+
+- `export.sh` doesn't stick in an agent shell and the bare `python` shim is blocked. Run `idf.py` as `~/.espressif/python_env/idf5.4_py3.14_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight <cmd>` with `IDF_PATH=~/esp/esp-idf`.
+- Put the xtensa toolchain `esp-14.2.0_20241119` on `PATH` (not `esp-15.2.0_20251204`).
+- Configuring needs `ESP_ROM_ELF_DIR` set to any path, and `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_USER` and `MQTT_PASSWORD` in the environment (dummy values are fine; `tools/gen_config.py` reads the environment or `.env`).
+- "Error while generating esp_rom gdbinit" at configure time is harmless.
+- Flight and bench builds use separate directories (`build/flight`, `build/bench`); never reuse one for both.
+
+## Target-only code
+
+- Anything under `firmware/components/drivers`, `firmware/components/tasks` and `firmware/main` can't be linted by the host clang. Build `build/flight` and `build/bench` first, then run `tools/tidy_drivers.sh` (needs `jq`, the xtensa gcc on `PATH`, `IDF_PATH`, and esp-clang from `idf_tools.py install esp-clang`).
+- The pre-commit `types` hook hard-codes `~/.espressif/python_env/idf5.4_py3.14_env` and `~/esp/esp-idf`.
+
+## Config changes
+
+- A new `config.json` key needs three edits or the build and the bridge fail on an unknown or missing key: the model in `bridge/src/bridge/config.py`, an entry in `firmware/Kconfig`, and (if host tests use it) the key list in `firmware/test/CMakeLists.txt`.
+- After changing `firmware/components/protocol`, rebuild `build-host` and rerun `uv run python src/bridge/build_cffi.py ../config.json` in `bridge/`; the bridge tests load the stale binding otherwise.
+- A config key also appears in the golden output in `tools/gen_config_test.py`; markcom's own keys (`log_level`) are not passed to Kconfig.
+- Edit the timing figures in the README when a task's period, priority or core changes.
+
+## NASA rule tests
+
+- A new mutable file-scope variable fails rule 6 until it has an entry, with its reason, in `e2e/allowlists.toml`; prefer a function-scope `static` or a field in the task's state struct.
+- `check_failed` is link-time: `firmware/components/drivers/check_esp.c` on the rocket, `firmware/components/protocol/check_host.c` on the host. Both call `valve_fail_safe()` first, so every valve driver and the fake valve must define it.

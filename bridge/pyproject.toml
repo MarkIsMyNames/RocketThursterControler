@@ -1,0 +1,91 @@
+[project]
+name = "rocket-bridge"
+version = "0.1.0"
+description = "Headless ground bridge: rocket binary frames to and from JSON over MQTT."
+requires-python = ">=3.13"
+dependencies = [
+    "cffi>=2.0",
+    "markcom",
+    "paho-mqtt>=2.1",
+    "pydantic>=2.12",
+]
+
+[project.scripts]
+bridge = "bridge.main:main"
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9",
+    "hypothesis>=6.170.17",
+    "mypy>=2.4",
+    "pip-audit>=2.10",
+    "pytest>=9.0",
+    "pytest-asyncio>=1.5",
+    "pytest-cov>=7.0",
+    "ruff>=0.17",
+    "setuptools>=80",
+    "types-cffi>=1.17",
+]
+
+[tool.uv.sources]
+# Shared start-up library from the markcom repo; bump the tag to upgrade.
+markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.3.0" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bridge"]
+exclude = ["**/*_test.py"]
+
+# ---------- Tests: next to the code, named *_test.py ----------
+[tool.pytest.ini_options]
+testpaths = ["src"]
+python_files = ["*_test.py"]
+addopts = "--strict-markers --strict-config -W error --cov=bridge --cov-report=term-missing --cov-fail-under=85"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+# config.py only declares; build_cffi.py runs once at build time.
+omit = ["*_test.py", "src/bridge/config.py", "src/bridge/build_cffi.py"]
+
+# ---------- Lint: every rule on ----------
+[tool.ruff]
+line-length = 100
+preview = true
+extend-exclude = ["src/bridge/_protocol.c"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",                                        # D rules: house rule, comments only where needed, so no docstring on every item
+    "missing-trailing-comma",                   # COM812: conflicts with the formatter (ruff docs)
+    "missing-copyright-notice",                 # CPY001: no copyright header in each file
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*_test.py" = [
+    "assert", # S101: assert is how pytest checks
+]
+
+# ---------- Types: strictest, tests excluded ----------
+[tool.mypy]
+strict = true
+python_version = "3.13"
+mypy_path = "src"
+packages = ["bridge"]
+exclude = ['_test\.py$']
+warn_unreachable = true
+disallow_any_explicit = true
+warn_unused_configs = true
+disallow_any_unimported = true
+disallow_any_decorated = true
+enable_error_code = ["deprecated", "redundant-expr", "truthy-bool", "truthy-iterable", "ignore-without-code", "unused-awaitable", "possibly-undefined", "explicit-override", "mutable-override", "exhaustive-match", "redundant-self", "unimported-reveal"]
+plugins = ["pydantic.mypy"]
+
+# ---------- Security scanner ----------
+[tool.bandit]
+# Test files only: assert and fake credentials are how tests work (code-testing allows this group exclusion).
+exclude_dirs = ["*_test.py"]

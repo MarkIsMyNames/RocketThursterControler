@@ -1,0 +1,101 @@
+# release.json at the root names the project; create the labels release:minor and release:major once (gh label create).
+# No deploy job: the rocket is flashed by hand (see README).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # visual-baselines.yml starts it: its GITHUB_TOKEN push can't
+  workflow_dispatch:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [tools, bridge, e2e]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      - name: Install dependencies (including dev and test)
+        run: uv sync --locked
+      - name: Build the protocol library and its cffi binding
+        if: matrix.project == 'bridge'
+        run: |
+          cmake -S ../firmware/test -B ../build-host
+          cmake --build ../build-host --target protocol
+          uv run python src/bridge/build_cffi.py ../config.json
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format check
+        run: uv run ruff format --check .
+      - name: Strict type check
+        run: uv run mypy
+      - name: Language security scanner
+        run: uv run bandit -q -c pyproject.toml -r . -x ./.venv
+      - name: Dependency audit
+        run: uv run pip-audit
+      - name: Tests with coverage gate
+        run: uv run pytest -q
+
+  firmware:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.4.1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # The build only checks the secrets exist; CI uses the placeholders
+      - name: Use placeholder secrets from .env.example
+        run: cp .env.example .env
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      - name: Install analysis tools
+        run: apt-get update && apt-get install -y --no-install-recommends clang clang-tidy clang-format cmake cppcheck gcovr jq
+      - name: Install Espressif clang for driver lint
+        run: python "$IDF_PATH/tools/idf_tools.py" install esp-clang
+      - name: Build the flight configuration with -Werror
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C firmware -B build/flight build
+      - name: Build the bench configuration with -Werror
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build
+      - name: Host Unity tests
+        run: |
+          cmake -S firmware/test -B build-host
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure
+      - name: Host coverage gate
+        run: gcovr --root firmware --object-directory build-host --filter 'firmware/components/(core|protocol|tasks)/' --exclude '.*_test\.c$' --fail-under-line 85
+      - name: Lint
+        run: |
+          . "$IDF_PATH/export.sh"
+          # host-built sources; ESP-IDF sources go through tidy_drivers.sh
+          jq -r '.[].file' build-host/compile_commands.json | grep '/firmware/' | sort -u | xargs -r /usr/bin/clang-tidy -p build-host --quiet
+          tools/tidy_drivers.sh
+          cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json -i build-host
+          cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport -I firmware/components/protocol/include firmware/main
+      - name: Format check
+        run: find firmware \( -name '*.c' -o -name '*.h' \) -not -path '*/coremqtt/*' -print0 | xargs -0 -r clang-format --dry-run --Werror
+
+  security:
+    uses: MarkIsMyNames/markcom/.github/workflows/security.yml@1ebd24c592b312b9acef591a935b5cd36f85ed9b
+    permissions:
+      contents: read
+      pull-requests: read
+
+  # on dispatch its required check would hang
+  versions-unchanged:
+    if: github.event_name != 'push'
+    uses: MarkIsMyNames/markcom/.github/workflows/versions-unchanged.yml@e565b1cc5c552b06d46b774867c5e715e5dc0226
+    permissions:
+      contents: read

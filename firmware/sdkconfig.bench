@@ -1,0 +1,3 @@
+# Bench build: per-task run times over the USB console
+CONFIG_ROCKET_TIMING_BENCH=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
