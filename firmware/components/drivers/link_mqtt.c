@@ -132,6 +132,19 @@ static void on_suback(MQTTPacketInfo_t* packet) {
   state.suback_pending = false;
 }
 
+/* ESP_LOGW expands to nested branches, so the log calls stay out of their callers' complexity */
+static void warn_dropped(const MQTTPublishInfo_t* pub) {
+  CHECK(pub != NULL);
+  CHECK(pub->payloadLength <= UINT32_MAX);
+  ESP_LOGW(TAG, "dropped publish of %u bytes", (unsigned)pub->payloadLength);
+}
+
+static void warn_disconnected(int sock) {
+  CHECK(sock >= 0);
+  CHECK(sock == state.net.sock);
+  ESP_LOGW(TAG, "disconnected");
+}
+
 /* keeps one command datagram from the up topic until link_recv takes it */
 static void keep_command(const MQTTPublishInfo_t* pub) {
   CHECK(pub != NULL);
@@ -139,7 +152,7 @@ static void keep_command(const MQTTPublishInfo_t* pub) {
   const bool is_up =
       pub->topicNameLength == state.topic_up_len && strncmp(pub->pTopicName, state.topic_up, state.topic_up_len) == 0;
   if (!is_up || pub->payloadLength > sizeof state.rx || state.rx_len != 0U) {
-    ESP_LOGW(TAG, "dropped publish of %u bytes", (unsigned)pub->payloadLength);
+    warn_dropped(pub);
     return;
   }
   (void)memcpy(state.rx, pub->pPayload, pub->payloadLength);
@@ -224,8 +237,8 @@ static void close_socket(void) {
   CHECK(state.net.sock >= NO_SOCKET);
   CHECK(!state.connected || state.net.sock != NO_SOCKET);
   if (state.net.sock != NO_SOCKET) {
+    warn_disconnected(state.net.sock);
     (void)close(state.net.sock);
-    ESP_LOGW(TAG, "disconnected");
   }
   state.net.sock = NO_SOCKET;
   state.connected = false;

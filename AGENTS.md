@@ -4,8 +4,8 @@ Steps a change needs that the code, README and skills don't teach.
 
 ## ESP-IDF in this environment
 
-- `export.sh` doesn't stick in an agent shell and the bare `python` shim is blocked. Run `idf.py` as `~/.espressif/python_env/idf5.4_py3.14_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight <cmd>` with `IDF_PATH=~/esp/esp-idf`.
-- Put the xtensa toolchain `esp-14.2.0_20241119` on `PATH` (not `esp-15.2.0_20251204`).
+- `export.sh` doesn't stick in an agent shell and the bare `python` shim is blocked. Run `idf.py` as `~/.espressif/python_env/idf6.1_py3.13_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight <cmd>` with `IDF_PATH=~/esp/esp-idf` and `ESP_IDF_VERSION=6.1` (IDF 6's component manager crashes without it).
+- Put the xtensa toolchain `esp-15.2.0_20251204` on `PATH`.
 - Configuring needs `ESP_ROM_ELF_DIR` set to any path, and `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_USER` and `MQTT_PASSWORD` in the environment (dummy values are fine; `tools/gen_config.py` reads the environment or `.env`).
 - "Error while generating esp_rom gdbinit" at configure time is harmless.
 - Flight and bench builds use separate directories (`build/flight`, `build/bench`); never reuse one for both.
@@ -13,7 +13,7 @@ Steps a change needs that the code, README and skills don't teach.
 ## Target-only code
 
 - Anything under `firmware/components/drivers`, `firmware/components/tasks` and `firmware/main` can't be linted by the host clang. Build `build/flight` and `build/bench` first, then run `tools/tidy_drivers.sh` (needs `jq`, the xtensa gcc on `PATH`, `IDF_PATH`, and esp-clang from `idf_tools.py install esp-clang`).
-- The pre-commit `types` hook hard-codes `~/.espressif/python_env/idf5.4_py3.14_env` and `~/esp/esp-idf`.
+- The pre-commit `types` hook pins the IDF version (`idf_version=`), which Renovate bumps with the CI image; it fails until `~/esp/esp-idf` is checked out at that tag, and finds the matching `~/.espressif/python_env/idf<major.minor>_py*_env` itself.
 
 ## Config changes
 

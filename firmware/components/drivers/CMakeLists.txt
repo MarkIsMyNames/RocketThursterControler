@@ -32,7 +32,3 @@ idf_component_register(
   PRIV_REQUIRES coremqtt esp_wifi esp_netif esp_event esp_timer lwip esp_driver_ledc esp_driver_gpio esp_adc nvs_flash esp_hw_support esp_system esp_rom freertos
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror -pedantic -Wswitch-enum -Werror=unused-result)
-# ESP-IDF Wi-Fi and lwIP headers use zero-size arrays and #include_next, which -pedantic rejects
-set_source_files_properties(link_mqtt.c wifi.c TARGET_DIRECTORY ${COMPONENT_LIB} PROPERTIES COMPILE_OPTIONS -Wno-pedantic)
-# FreeRTOS headers use braced groups, which -pedantic rejects
-set_source_files_properties(store_nvs.c TARGET_DIRECTORY ${COMPONENT_LIB} PROPERTIES COMPILE_OPTIONS -Wno-pedantic)
