@@ -160,9 +160,11 @@ def test_env_example_keys_match_secret_fields() -> None:
     assert keys == {name.upper() for name in RocketSecrets.model_fields}
 
 
-def test_env_example_values_are_empty() -> None:
+def test_env_example_has_a_placeholder_for_every_key() -> None:
     lines: list[str] = (REPO_ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
-    assert [line for line in lines if "=" in line and not line.endswith("=")] == []
+    assignments: list[str] = [line for line in lines if "=" in line and not line.startswith("#")]
+    assert assignments
+    assert [line for line in assignments if line.endswith("=")] == []
 
 
 @given(text=st.text(alphabet=st.characters(blacklist_categories=("Cc", "Cs")), min_size=1))

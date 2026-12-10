@@ -71,11 +71,12 @@ jobs:
           idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build
       - name: Host Unity tests
         run: |
+          . "$IDF_PATH/export.sh"
           cmake -S firmware/test -B build-host
           cmake --build build-host
           ctest --test-dir build-host --output-on-failure
       - name: Host coverage gate
-        run: gcovr --root firmware --object-directory build-host --filter 'firmware/components/(core|protocol|tasks)/' --exclude '.*_test\.c$' --fail-under-line 85
+        run: uvx gcovr --root firmware --object-directory build-host --filter 'firmware/components/(core|protocol|tasks)/' --exclude '.*_test\.c$' --fail-under-line 85
       - name: Lint
         run: |
           . "$IDF_PATH/export.sh"
