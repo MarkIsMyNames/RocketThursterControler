@@ -14,5 +14,3 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE
   ROCKET_CONTROL_PERIOD_MS=${CONFIG_ROCKET_CONTROL_PERIOD_MS}
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror -pedantic -Wswitch-enum -Werror=unused-result)
-# FreeRTOS headers use braced groups, which -pedantic rejects; firmware only (host builds use ring_lock_fake.c)
-set_source_files_properties(ring_lock_freertos.c TARGET_DIRECTORY ${COMPONENT_LIB} PROPERTIES COMPILE_OPTIONS -Wno-pedantic)

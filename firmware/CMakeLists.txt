@@ -21,3 +21,18 @@ endif()
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(rocket)
+
+# Treat ESP-IDF's headers as system headers, so -pedantic -Werror checks this
+# project's code but not IDF's (its libc wrappers use #include_next)
+idf_build_get_property(build_components BUILD_COMPONENTS)
+foreach(component ${build_components})
+  idf_component_get_property(component_dir ${component} COMPONENT_DIR)
+  idf_component_get_property(component_lib ${component} COMPONENT_LIB)
+  cmake_path(IS_PREFIX CMAKE_CURRENT_LIST_DIR "${component_dir}" is_project_component)
+  if(NOT is_project_component AND TARGET ${component_lib})
+    get_target_property(include_dirs ${component_lib} INTERFACE_INCLUDE_DIRECTORIES)
+    if(include_dirs)
+      set_property(TARGET ${component_lib} APPEND PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES ${include_dirs})
+    endif()
+  endif()
+endforeach()
