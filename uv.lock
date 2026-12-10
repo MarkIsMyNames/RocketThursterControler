@@ -670,8 +670,8 @@ wheels = [
 
 [[package]]
 name = "markcom"
-version = "0.3.0"
-source = { git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.3.0#ee246a03286073d8e4a16547686326428e865b87" }
+version = "0.5.1"
+source = { git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.5.1#c7c23e708c2ee81d44b1127b6ae3988c0bc18bf0" }
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -1250,7 +1250,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cffi", specifier = ">=2.0" },
-    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.3.0" },
+    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.5.1" },
     { name = "paho-mqtt", specifier = ">=2.1" },
     { name = "pydantic", specifier = ">=2.12" },
 ]
@@ -1325,7 +1325,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.3.0" },
+    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.5.1" },
     { name = "rocket-bridge", editable = "bridge" },
 ]
 
