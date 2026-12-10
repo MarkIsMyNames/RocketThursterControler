@@ -224,7 +224,7 @@ MQTT topics:
 - Bridge: state file `bridge/state.json` (git-ignored) with both counters; no resend limit; mission time = latest unwrapped STATS time. MQTT client: paho-mqtt. cffi API mode; `libprotocol.so` built by CMake into `build-host/`, path in bridge `config.json`.
 - SG90: 50 Hz, 14-bit LEDC, 1.0 ms = 0 % (closed), 2.0 ms = 100 %.
 - `CHECK(cond)`: on failure closes the valve at once (`valve_fail_safe()`: no lock, no log), logs the file and line (`esp_rom_printf` on the rocket, safe in a critical section) and calls `abort()`, so the board reboots with the valve closed. Constant conditions are `_Static_assert`s instead, and a call with side effects is never inside a `CHECK`. Rule 5 counts `CHECK` and `configASSERT` per function body.
-- Stacks: safety 2 KB, control 4 KB, link 6 KB, stats 3 KB, fuel 2 KB, supervisor 2 KB. ESP-IDF v5.4.1; CI image `espressif/idf:v5.4.1`.
+- Stacks: safety 2 KB, control 4 KB, link 6 KB, stats 3 KB, fuel 2 KB, supervisor 2 KB. ESP-IDF v6.1.1; CI image `espressif/idf:v6.1.1`.
 - Coverage: gcovr over `core`, `protocol` and task logic on the host; drivers and `link_mqtt.c` excluded (hardware-only).
 - STATS bit order (LSB first): frame time, FLIGHT, then per sample thrust, max temp, fuel left, low fuel, no profile, sensor fault.
 - Tool versions pinned in `.pre-commit-config.yaml` and CI; allowlists start with task super-loops, ESP-IDF callbacks and `link_mqtt.c` for rule 3.

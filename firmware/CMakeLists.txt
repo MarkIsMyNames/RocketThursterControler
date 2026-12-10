@@ -47,5 +47,8 @@ foreach(project_lib ${project_libs})
   get_target_property(lib_type ${project_lib} TYPE)
   if(NOT lib_type STREQUAL "INTERFACE_LIBRARY")
     target_include_directories(${project_lib} SYSTEM PRIVATE ${idf_include_dirs})
+    # IDF 6 defaults to C23; stay on C17 like IDF 5.4 (host tests use C11), where clang-tidy's
+    # readability checks treat && and == on bool as the code intends
+    target_compile_options(${project_lib} PRIVATE -std=gnu17)
   endif()
 endforeach()

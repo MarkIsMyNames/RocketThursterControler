@@ -4,7 +4,7 @@ Firmware for a Firebeetle-ESP32 that measures engine temperature and fuel, drive
 
 ## Requirements
 
-- ESP-IDF v5.4.1 (xtensa toolchain esp-14.2.0_20241119)
+- ESP-IDF v6.1.1 (xtensa toolchain esp-15.2.0_20251204)
 - uv 0.13.10 or later (the bridge needs Python 3.13 or later; uv fetches it)
 - CMake 3.25 or later and a host C compiler (host tests and the bridge's protocol library)
 - A Firebeetle-ESP32 and the parts under "Parts and wiring"

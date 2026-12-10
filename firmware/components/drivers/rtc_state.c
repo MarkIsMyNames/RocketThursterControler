@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 #include "check.h"
-#include "esp32/rtc.h"
 #include "esp_attr.h"
+#include "esp_rtc_time.h"
 #include "esp_system.h"
 #include "link_logic.h"
 #include "mission_clock.h"

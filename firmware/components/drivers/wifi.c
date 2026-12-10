@@ -20,6 +20,14 @@ _Static_assert(sizeof WIFI_SSID - 1U <= sizeof(((wifi_sta_config_t*)0)->ssid), "
 _Static_assert(sizeof WIFI_PASSWORD - 1U <= sizeof(((wifi_sta_config_t*)0)->password), "Wi-Fi password too long");
 
 /* ESP-IDF event callback (allowlisted): start and every drop -> connect again */
+/* ESP_LOGW expands to nested branches, so it stays out of the event handler's complexity */
+static void warn_connect_failed(esp_err_t err) {
+  CHECK(err != ESP_OK);
+  const char* name = esp_err_to_name(err);
+  CHECK(name != NULL);
+  ESP_LOGW(TAG, "connect failed: %s", name);
+}
+
 static void on_wifi_event(void* arg, esp_event_base_t base, int32_t id, void* data) {
   CHECK(base == WIFI_EVENT);
   CHECK(arg == NULL);
@@ -27,7 +35,7 @@ static void on_wifi_event(void* arg, esp_event_base_t base, int32_t id, void* da
   if (id == WIFI_EVENT_STA_START || id == WIFI_EVENT_STA_DISCONNECTED) {
     const esp_err_t err = esp_wifi_connect();
     if (err != ESP_OK) {
-      ESP_LOGW(TAG, "connect failed: %s", esp_err_to_name(err));
+      warn_connect_failed(err);
     }
   }
 }

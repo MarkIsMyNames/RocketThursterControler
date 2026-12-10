@@ -46,7 +46,7 @@ repos:
       - id: lint
         name: Lint (ruff, clang-tidy, cppcheck)
         entry: >-
-          bash -c 'set -e;
+          bash -c 'set -e; export ESP_IDF_VERSION="${ESP_IDF_VERSION:-6.1}";
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff check .); fi; done;
           cmake -S firmware/test -B build-host > /dev/null;
           jq -r ".[].file" build-host/compile_commands.json | grep /firmware/ | sort -u | xargs -r clang-tidy -p build-host --quiet;
@@ -58,7 +58,7 @@ repos:
       - id: format
         name: Format check (ruff format, clang-format)
         entry: >-
-          bash -c 'set -e;
+          bash -c 'set -e; export ESP_IDF_VERSION="${ESP_IDF_VERSION:-6.1}";
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff format --check .); fi; done;
           find firmware \( -name "*.c" -o -name "*.h" \) -not -path "*/build*" -not -path "*/coremqtt/*" -print0 | xargs -0 -r clang-format --dry-run --Werror'
         language: system
@@ -67,11 +67,11 @@ repos:
       - id: types
         name: Strict type check (mypy) and firmware build with -Werror
         entry: >-
-          bash -c 'set -e;
+          bash -c 'set -e; export ESP_IDF_VERSION="${ESP_IDF_VERSION:-6.1}";
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run mypy); fi; done;
           if [ -f firmware/CMakeLists.txt ]; then
-          ~/.espressif/python_env/idf5.4_py3.14_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight build;
-          ~/.espressif/python_env/idf5.4_py3.14_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build;
+          ~/.espressif/python_env/idf6.1_py3.13_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight build;
+          ~/.espressif/python_env/idf6.1_py3.13_env/bin/python ~/esp/esp-idf/tools/idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build;
           tools/tidy_drivers.sh; fi'
         language: system
         pass_filenames: false
@@ -80,7 +80,7 @@ repos:
       - id: language-scanner
         name: Language security scanner (bandit)
         entry: >-
-          bash -c 'set -e;
+          bash -c 'set -e; export ESP_IDF_VERSION="${ESP_IDF_VERSION:-6.1}";
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run bandit -q -c pyproject.toml -r . -x ./.venv); fi; done'
         language: system
         pass_filenames: false
@@ -94,7 +94,7 @@ repos:
       - id: audit
         name: Dependency audit (pip-audit)
         entry: >-
-          bash -c 'set -e;
+          bash -c 'set -e; export ESP_IDF_VERSION="${ESP_IDF_VERSION:-6.1}";
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run pip-audit); fi; done'
         language: system
         pass_filenames: false
@@ -103,7 +103,7 @@ repos:
       - id: unit-tests
         name: Unit tests with coverage gates (pytest, Unity and gcov)
         entry: >-
-          bash -c 'set -e;
+          bash -c 'set -e; export ESP_IDF_VERSION="${ESP_IDF_VERSION:-6.1}";
           if [ -f bridge/pyproject.toml ]; then
           cmake -S firmware/test -B build-host > /dev/null && cmake --build build-host --target protocol > /dev/null &&
           (cd bridge && uv run python src/bridge/build_cffi.py ../config.json); fi;
