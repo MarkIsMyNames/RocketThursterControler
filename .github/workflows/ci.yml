@@ -58,7 +58,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
       - name: Install analysis tools
-        run: apt-get update && apt-get install -y --no-install-recommends clang clang-tidy clang-format cppcheck gcovr jq
+        run: apt-get update && apt-get install -y --no-install-recommends clang clang-tidy clang-format cmake cppcheck gcovr jq
       - name: Install Espressif clang for driver lint
         run: python "$IDF_PATH/tools/idf_tools.py" install esp-clang
       - name: Build the flight configuration with -Werror
@@ -71,17 +71,16 @@ jobs:
           idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build
       - name: Host Unity tests
         run: |
-          . "$IDF_PATH/export.sh"
           cmake -S firmware/test -B build-host
           cmake --build build-host
           ctest --test-dir build-host --output-on-failure
       - name: Host coverage gate
-        run: uvx gcovr --root firmware --object-directory build-host --filter 'firmware/components/(core|protocol|tasks)/' --exclude '.*_test\.c$' --fail-under-line 85
+        run: gcovr --root firmware --object-directory build-host --filter 'firmware/components/(core|protocol|tasks)/' --exclude '.*_test\.c$' --fail-under-line 85
       - name: Lint
         run: |
           . "$IDF_PATH/export.sh"
           # host-built sources; ESP-IDF sources go through tidy_drivers.sh
-          jq -r '.[].file' build-host/compile_commands.json | grep '/firmware/' | sort -u | xargs -r clang-tidy -p build-host --quiet
+          jq -r '.[].file' build-host/compile_commands.json | grep '/firmware/' | sort -u | xargs -r /usr/bin/clang-tidy -p build-host --quiet
           tools/tidy_drivers.sh
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json --file-filter='*/firmware/*'
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport -I firmware/components/protocol/include firmware/main
