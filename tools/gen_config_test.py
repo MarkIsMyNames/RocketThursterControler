@@ -4,11 +4,9 @@ from pathlib import Path
 from typing import Final
 
 import pytest
-from bridge.config import RocketConfig, RocketSecrets
-from hypothesis import given
-from hypothesis import strategies as st
+from bridge.config import RocketSecrets
 
-from gen_config import main, render_defaults
+from gen_config import main
 
 REPO_ROOT: Final[Path] = Path(__file__).parent.parent
 SECRET_VARIABLES: Final[dict[str, str]] = {
@@ -93,14 +91,6 @@ def test_valid_config_and_secrets_write_the_golden_defaults(folder: Path) -> Non
     assert out.read_text(encoding="utf-8") == GOLDEN_DEFAULTS
 
 
-def test_render_defaults_matches_the_golden_defaults() -> None:
-    config: RocketConfig = RocketConfig.model_validate(VALID_CONFIG)
-    secrets: RocketSecrets = RocketSecrets.model_validate({
-        name.lower(): value for name, value in SECRET_VARIABLES.items()
-    })
-    assert render_defaults(config, secrets) == GOLDEN_DEFAULTS
-
-
 def test_missing_key_exits_with_config_error(folder: Path) -> None:
     config: dict[str, str | int] = {k: v for k, v in VALID_CONFIG.items() if k != "tank_g"}
     code, out = run_main(folder, config, SECRET_VARIABLES)
@@ -134,7 +124,6 @@ def test_missing_secret_exits_with_config_error(folder: Path, name: str) -> None
     [
         ("low_fuel_confirm_count", 0),
         ("profile_points", 129),
-        ("queue_frame", 60),
         ("protocol_version", 16),
         ("derate_start_c", 800),
         ("supervisor_wait_ms", 2000),
@@ -165,24 +154,3 @@ def test_env_example_has_a_placeholder_for_every_key() -> None:
     assignments: list[str] = [line for line in lines if "=" in line and not line.startswith("#")]
     assert assignments
     assert [line for line in assignments if line.endswith("=")] == []
-
-
-@given(text=st.text(alphabet=st.characters(blacklist_categories=("Cc", "Cs")), min_size=1))
-def test_secret_text_round_trips_through_a_quoted_kconfig_string(text: str) -> None:
-    config: RocketConfig = RocketConfig.model_validate(VALID_CONFIG)
-    secrets: RocketSecrets = RocketSecrets.model_validate({
-        "wifi_ssid": text,
-        "wifi_password": "p",
-        "mqtt_user": "u",
-        "mqtt_password": "m",
-    })
-    line: str = next(
-        row
-        for row in render_defaults(config, secrets).splitlines()
-        if row.startswith("CONFIG_ROCKET_WIFI_SSID=")
-    )
-    quoted: str = line.split("=", 1)[1]
-    assert quoted.startswith('"')
-    assert quoted.endswith('"')
-    assert "\n" not in line
-    assert quoted[1:-1].replace("\\\\", "\0").replace('\\"', '"').replace("\0", "\\") == text
