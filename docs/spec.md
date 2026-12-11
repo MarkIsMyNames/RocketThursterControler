@@ -219,7 +219,7 @@ MQTT topics:
 - `temp_read` returns °C as a 16-bit integer. Bench thermistor only reaches ~125 °C, so on the bench derate and rise shutdown are shown in unit tests and with the over-temp jumper.
 - Repeated-ID result: control keeps the last profile ID and its result in RAM alongside the profile.
 - Rise rate: ring of the last 100 control-cycle temperatures; the first 1 s after boot or RESET is exempt.
-- Link: coreMQTT (latest release, vendored as a component), broker URI an IPv4 literal (`mqtt://<IPv4>[:port]`, port 1883 when left out; the rocket does no DNS lookup, so config validation rejects a host name), SUBACK checked (refused -> socket closed and reconnect), keep-alive 10 s, client ID `<prefix>-rocket`, reconnect every 2 s, 512 B network buffer.
+- Link: coreMQTT (latest release, fetched by tag and SHA-256 in `firmware/coremqtt.cmake`), broker URI an IPv4 literal (`mqtt://<IPv4>[:port]`, port 1883 when left out; the rocket does no DNS lookup, so config validation rejects a host name), SUBACK checked (refused -> socket closed and reconnect), keep-alive 10 s, client ID `<prefix>-rocket`, reconnect every 2 s, 512 B network buffer.
 - DIAG reset reason: ESP-IDF `esp_reset_reason_t` value directly (0–15).
 - Bridge: state file `bridge/state.json` (git-ignored) with both counters; no resend limit; mission time = latest unwrapped STATS time. MQTT client: paho-mqtt. cffi API mode; `libprotocol.so` built by CMake into `build-host/`, path in bridge `config.json`.
 - SG90: 50 Hz, 14-bit LEDC, 1.0 ms = 0 % (closed), 2.0 ms = 100 %.
