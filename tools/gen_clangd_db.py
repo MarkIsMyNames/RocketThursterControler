@@ -159,7 +159,6 @@ def picolibc_include(gcc: str | None, config: ClangdDbConfig) -> Path:
 
 def _write_cflags(directory: Path, config: ClangdDbConfig) -> None:
     directory.mkdir(parents=True, exist_ok=True)
-    build: Path
     for build in config.firmware_builds:
         kept: list[str] = strip_gcc_only(
             (build / TOOLCHAIN_CFLAGS).read_text(encoding=ENCODING).splitlines(), config
@@ -177,7 +176,6 @@ def write_compile_dbs(picolibc: Path, idf: Path, config: ClangdDbConfig) -> None
     target: list[Entry] = [
         entry for build in config.firmware_builds for entry in _read_entries(build / COMPILE_DB)
     ]
-    directory: Path
     for directory in (config.editor_dir, config.tidy_dir):
         _write_cflags(directory, config)
     host: list[Entry] = _read_entries(config.host_build / COMPILE_DB)

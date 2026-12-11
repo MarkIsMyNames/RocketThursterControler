@@ -134,7 +134,6 @@ def test_write_compile_dbs_writes_the_editor_and_tidy_databases(tmp_path: Path) 
     )
     config.host_build.mkdir()
     (config.host_build / "compile_commands.json").write_text(json.dumps([host(CORE)]))
-    build: Path
     for build in config.firmware_builds:
         (build / "toolchain").mkdir(parents=True)
         (build / "compile_commands.json").write_text(json.dumps([flight(DRIVER, "gcc -DX")]))
