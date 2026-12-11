@@ -166,7 +166,7 @@ static bool on_mqtt_event(MQTTContext_t* ctx, MQTTPacketInfo_t* packet, MQTTDese
 
 /* mqtt://<IPv4>[:port] from Kconfig; an IP literal, so no DNS lookup can block the link task */
 static bool parse_broker_uri(void) {
-  static const char BROKER_URI[] = CONFIG_ROCKET_BROKER_URI;
+  static const char BROKER_URI[] = CONFIG_ROCKET_MQTT_BROKER_URI;
   static const char URI_SCHEME[] = "mqtt";
   static const uint16_t DEFAULT_PORT = 1883U;
   static const uint32_t REQUIRED_FIELDS = (1U << (unsigned)UF_SCHEMA) | (1U << (unsigned)UF_HOST);
@@ -210,7 +210,7 @@ static bool join_name(char* out, const char* prefix, size_t prefix_len, const ch
 }
 
 static bool build_names(void) {
-  static const char TOPIC_PREFIX[] = CONFIG_ROCKET_TOPIC_PREFIX;
+  static const char TOPIC_PREFIX[] = CONFIG_ROCKET_MQTT_TOPIC_PREFIX;
   static const char DOWN_SUFFIX[] = "/down";
   static const char UP_SUFFIX[] = "/up";
   static const char CLIENT_SUFFIX[] = "-rocket";

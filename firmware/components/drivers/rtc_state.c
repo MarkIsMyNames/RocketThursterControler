@@ -26,7 +26,7 @@ enum {
 
 _Static_assert(sizeof(profile_t) < (size_t)PROFILE_SIZE_SCALE, "profile size must fit the version's middle 16 bits");
 _Static_assert(sizeof(command_ids_t) < (size_t)IDS_SIZE_SCALE, "command ID size must fit the version's low 8 bits");
-_Static_assert(CONFIG_ROCKET_PROFILE_POINTS == PROFILE_MAX, "profile_points must match the profile buffer");
+_Static_assert(CONFIG_ROCKET_THRUST_PROFILE_POINTS == PROFILE_MAX, "profile_points must match the profile buffer");
 
 typedef struct {
   uint32_t layout_version;

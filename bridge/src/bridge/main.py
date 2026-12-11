@@ -68,7 +68,9 @@ async def run_bridge(
     link: MqttRocketLink = MqttRocketLink(cfg, connect, clock)
     async with (
         link,
-        CommandSender(link, lib, state, clock, cfg.command_resend_ms / MS_PER_SECOND) as sender,
+        CommandSender(
+            link, lib, state, clock, cfg.mqtt.command_resend_ms / MS_PER_SECOND
+        ) as sender,
         asyncio.TaskGroup() as group,
     ):
         bridge: Bridge = Bridge(link, sender, clock)
@@ -82,7 +84,7 @@ def start(cfg: RocketConfig, secrets: BridgeSecrets) -> None:
             cfg,
             aiomqtt_connect(cfg, secrets),
             ProtocolLib(),
-            IdState(Path(cfg.bridge_state_path)),
+            IdState(Path(cfg.bridge.state_path)),
             SystemClock(),
         )
     )

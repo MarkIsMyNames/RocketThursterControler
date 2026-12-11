@@ -17,7 +17,7 @@ static void fuel_start_reading(fuel_debounce_t* d) {
   CHECK(d != NULL);
   (void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
   isr_fuel_disarm();
-  fuel_debounce_init(d, CONFIG_ROCKET_LOW_FUEL_CONFIRM_COUNT);
+  fuel_debounce_init(d, CONFIG_ROCKET_FUEL_LOW_CONFIRM_COUNT);
   CHECK(d->state == FUEL_STATE_UNCONFIRMED);
   alive_watch(ALIVE_FUEL);
 }
@@ -26,7 +26,7 @@ static void fuel_start_reading(fuel_debounce_t* d) {
 static bool fuel_read_once(fuel_debounce_t* d, TaskHandle_t stats) {
   CHECK(d != NULL);
   CHECK(stats != NULL);
-  vTaskDelay(pdMS_TO_TICKS(CONFIG_ROCKET_LOW_FUEL_READ_PERIOD_MS));
+  vTaskDelay(pdMS_TO_TICKS(CONFIG_ROCKET_FUEL_LOW_READ_PERIOD_MS));
   alive_set(ALIVE_FUEL);
   const fuel_action_t action = fuel_debounce_step(d, fuel_level_is_low());
   bool reading = true;

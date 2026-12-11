@@ -1,140 +1,122 @@
 menu "Rocket"
 
 config ROCKET_PROTOCOL_VERSION
-    int "protocol_version"
+    int "protocol.version"
     range 0 15
 
-config ROCKET_DERATE_START_C
-    int "derate_start_c"
+config ROCKET_TEMPERATURE_DERATE_START_C
+    int "temperature.derate_start_c"
     range 0 1020
 
-config ROCKET_DERATE_ZERO_C
-    int "derate_zero_c"
+config ROCKET_TEMPERATURE_DERATE_ZERO_C
+    int "temperature.derate_zero_c"
     range 0 1020
 
-config ROCKET_RISE_SHUTDOWN_C_PER_S
-    int "rise_shutdown_c_per_s"
-    range 1 1020
-
-config ROCKET_RISE_MIN_C
-    int "rise_min_c"
+config ROCKET_TEMPERATURE_RISE_SHUTDOWN_C_PER_S
+    int "temperature.rise_shutdown_c_per_s"
     range 0 1020
 
-config ROCKET_SLEW_UP_PCT_PER_S
-    int "slew_up_pct_per_s"
+config ROCKET_TEMPERATURE_RISE_MIN_C
+    int "temperature.rise_min_c"
+    range 0 1020
+
+config ROCKET_THRUST_SLEW_UP_PCT_PER_S
+    int "thrust.slew_up_pct_per_s"
     range 1 100
 
-config ROCKET_SLEW_DOWN_PCT_PER_S
-    int "slew_down_pct_per_s"
+config ROCKET_THRUST_SLEW_DOWN_PCT_PER_S
+    int "thrust.slew_down_pct_per_s"
     range 1 100
 
-config ROCKET_CRITICAL_RECHECK_S
-    int "critical_recheck_s"
-    range 1 3600
+config ROCKET_TEMPERATURE_CRITICAL_RECHECK_S
+    int "temperature.critical_recheck_s"
 
-config ROCKET_TANK_G
-    int "tank_g"
-    range 1 100000
+config ROCKET_FUEL_TANK_G
+    int "fuel.tank_g"
 
-config ROCKET_FLOW_G_PER_S_FULL
-    int "flow_g_per_s_full"
-    range 1 1000
+config ROCKET_FUEL_FLOW_G_PER_S_FULL
+    int "fuel.flow_g_per_s_full"
 
-config ROCKET_LOW_FUEL_CONFIRM_COUNT
-    int "low_fuel_confirm_count"
-    range 1 100
+config ROCKET_FUEL_LOW_CONFIRM_COUNT
+    int "fuel.low_confirm_count"
+    range 1 255
 
-config ROCKET_LOW_FUEL_READ_PERIOD_MS
-    int "low_fuel_read_period_ms"
-    range 1 10000
+config ROCKET_FUEL_LOW_READ_PERIOD_MS
+    int "fuel.low_read_period_ms"
 
 config ROCKET_STATS_SAMPLE_PERIOD_S
-    int "stats_sample_period_s"
+    int "stats.sample_period_s"
     range 1 1
 
 config ROCKET_STATS_SAMPLES_PER_FRAME
-    int "stats_samples_per_frame"
+    int "stats.samples_per_frame"
     range 4 4
 
-config ROCKET_WATCHDOG_TIMEOUT_MS
-    int "watchdog_timeout_ms"
-    range 1 10000
+config ROCKET_TIMING_WATCHDOG_TIMEOUT_MS
+    int "timing.watchdog_timeout_ms"
 
-config ROCKET_SUPERVISOR_WAIT_MS
-    int "supervisor_wait_ms"
-    range 1 10000
+config ROCKET_TIMING_SUPERVISOR_WAIT_MS
+    int "timing.supervisor_wait_ms"
 
-config ROCKET_PROFILE_POINTS
-    int "profile_points"
+config ROCKET_THRUST_PROFILE_POINTS
+    int "thrust.profile_points"
     range 128 128
 
 config ROCKET_QUEUE_STATUS
-    int "queue_status"
-    range 2 1024
+    int "queue.status"
 
 config ROCKET_QUEUE_FRAME
-    int "queue_frame"
-    range 2 1024
+    int "queue.frame"
 
 config ROCKET_QUEUE_COMMAND
-    int "queue_command"
-    range 2 1024
+    int "queue.command"
 
 config ROCKET_QUEUE_RESULT
-    int "queue_result"
-    range 2 1024
+    int "queue.result"
 
-config ROCKET_CONTROL_PERIOD_MS
-    int "control_period_ms"
-    range 1 10000
+config ROCKET_TIMING_CONTROL_PERIOD_MS
+    int "timing.control_period_ms"
 
-config ROCKET_NTC_BETA
-    int "ntc_beta"
-    range 1 10000
+config ROCKET_SENSOR_NTC_BETA
+    int "sensor.ntc_beta"
 
-config ROCKET_NTC_OHM
-    int "ntc_ohm"
-    range 1 1000000
+config ROCKET_SENSOR_NTC_OHM
+    int "sensor.ntc_ohm"
 
-config ROCKET_FIXED_OHM
-    int "fixed_ohm"
-    range 1 1000000
+config ROCKET_SENSOR_FIXED_OHM
+    int "sensor.fixed_ohm"
 
-config ROCKET_ADC_MV_MIN
-    int "adc_mv_min"
+config ROCKET_SENSOR_ADC_MV_MIN
+    int "sensor.adc_mv_min"
     range 0 3300
 
-config ROCKET_ADC_MV_MAX
-    int "adc_mv_max"
+config ROCKET_SENSOR_ADC_MV_MAX
+    int "sensor.adc_mv_max"
     range 0 3300
 
-config ROCKET_BROKER_URI
-    string "broker_uri"
+config ROCKET_MQTT_BROKER_URI
+    string "mqtt.broker_uri"
 
-config ROCKET_TOPIC_PREFIX
-    string "topic_prefix"
+config ROCKET_MQTT_TOPIC_PREFIX
+    string "mqtt.topic_prefix"
 
 config ROCKET_MQTT_KEEPALIVE_S
-    int "mqtt_keepalive_s"
-    range 1 3600
+    int "mqtt.keepalive_s"
 
 config ROCKET_MQTT_RECONNECT_S
-    int "mqtt_reconnect_s"
-    range 1 3600
+    int "mqtt.reconnect_s"
 
 config ROCKET_MQTT_BUFFER_BYTES
-    int "mqtt_buffer_bytes"
-    range 1 4096
+    int "mqtt.buffer_bytes"
 
-config ROCKET_COMMAND_RESEND_MS
-    int "command_resend_ms"
-    range 1 10000
+config ROCKET_MQTT_COMMAND_RESEND_MS
+    int "mqtt.command_resend_ms"
 
 config ROCKET_BRIDGE_STATE_PATH
-    string "bridge_state_path"
+    string "bridge.state_path"
 
 config ROCKET_PROTOCOL_LIB_PATH
-    string "protocol_lib_path"
+    string "protocol.lib_path"
 
 config ROCKET_WIFI_SSID
     string "wifi_ssid"

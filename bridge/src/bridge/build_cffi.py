@@ -25,7 +25,7 @@ def declarations(header: Path) -> str:
 
 
 def build_binding(config: RocketConfig, _secrets: NoSecrets) -> None:
-    library_dir: str = str((REPO_ROOT / config.protocol_lib_path).parent)
+    library_dir: str = str((REPO_ROOT / config.protocol.lib_path).parent)
     builder: cffi.FFI = cffi.FFI()
     builder.cdef(declarations(HEADER))
     builder.set_source(

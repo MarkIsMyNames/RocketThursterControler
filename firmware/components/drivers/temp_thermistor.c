@@ -16,8 +16,9 @@ enum { TEMP_SAMPLES = 8, SUPPLY_MV = BOARD_SUPPLY_MV };
 static adc_oneshot_unit_handle_t adc_unit;
 static adc_cali_handle_t adc_cali;
 
-_Static_assert(CONFIG_ROCKET_ADC_MV_MAX < SUPPLY_MV, "valid divider range must sit below the supply");
-_Static_assert(CONFIG_ROCKET_ADC_MV_MIN < CONFIG_ROCKET_ADC_MV_MAX, "valid divider range must not be empty");
+_Static_assert(CONFIG_ROCKET_SENSOR_ADC_MV_MAX < SUPPLY_MV, "valid divider range must sit below the supply");
+_Static_assert(CONFIG_ROCKET_SENSOR_ADC_MV_MIN < CONFIG_ROCKET_SENSOR_ADC_MV_MAX,
+               "valid divider range must not be empty");
 
 /* GPIO36 = ADC1 channel 0; 12 dB attenuation covers the full divider swing */
 bool temp_init(void) {
@@ -53,12 +54,12 @@ static bool read_mean_mv(uint32_t* mv) {
 }
 
 bool temp_read(int16_t* celsius) {
-  static const thermistor_cfg_t THERMISTOR_CFG = {.mv_min = (float)CONFIG_ROCKET_ADC_MV_MIN,
-                                                  .mv_max = (float)CONFIG_ROCKET_ADC_MV_MAX,
+  static const thermistor_cfg_t THERMISTOR_CFG = {.mv_min = (float)CONFIG_ROCKET_SENSOR_ADC_MV_MIN,
+                                                  .mv_max = (float)CONFIG_ROCKET_SENSOR_ADC_MV_MAX,
                                                   .supply_mv = (float)SUPPLY_MV,
-                                                  .fixed_ohm = (float)CONFIG_ROCKET_FIXED_OHM,
-                                                  .ntc_ohm = (float)CONFIG_ROCKET_NTC_OHM,
-                                                  .beta = (float)CONFIG_ROCKET_NTC_BETA};
+                                                  .fixed_ohm = (float)CONFIG_ROCKET_SENSOR_FIXED_OHM,
+                                                  .ntc_ohm = (float)CONFIG_ROCKET_SENSOR_NTC_OHM,
+                                                  .beta = (float)CONFIG_ROCKET_SENSOR_NTC_BETA};
   CHECK(celsius != NULL);
   CHECK(adc_unit != NULL);
   uint32_t mv = 0U;

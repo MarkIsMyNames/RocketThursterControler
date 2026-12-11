@@ -4,7 +4,7 @@ get_filename_component(REPO_ROOT ${CMAKE_CURRENT_LIST_DIR}/.. ABSOLUTE)
 
 # gen_config reads .env from its working directory, so it runs from the repo root
 execute_process(
-  COMMAND uv run --project tools python tools/gen_config.py config.json firmware/sdkconfig.defaults.local
+  COMMAND uv run --project tools python tools/gen_config.py
   WORKING_DIRECTORY ${REPO_ROOT}
   RESULT_VARIABLE GEN_CONFIG_RESULT
 )

@@ -1,0 +1,10 @@
+# run tools/gen_clangd_db.py after building build-host and both firmware builds
+CompileFlags:
+  CompilationDatabase: build/clangd
+---
+# target files are parsed as i686, not xtensa, so this check misfires; the types hook lints them for real
+If:
+  PathMatch: firmware/(components/(drivers|tasks)|main)/.*
+Diagnostics:
+  ClangTidy:
+    Remove: readability-implicit-bool-conversion

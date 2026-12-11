@@ -42,8 +42,8 @@ static void supervisor_run(void* arg) {
   CHECK(subscribed == ESP_OK);
   for (;;) {
     const uint32_t required = supervisor_required_bits((uint32_t)atomic_load(&watched));
-    const EventBits_t got =
-        xEventGroupWaitBits(alive_group, required, pdTRUE, pdTRUE, pdMS_TO_TICKS(CONFIG_ROCKET_SUPERVISOR_WAIT_MS));
+    const EventBits_t got = xEventGroupWaitBits(alive_group, required, pdTRUE, pdTRUE,
+                                                pdMS_TO_TICKS(CONFIG_ROCKET_TIMING_SUPERVISOR_WAIT_MS));
     if (supervisor_all_alive((uint32_t)got, required)) {
       const esp_err_t fed = esp_task_wdt_reset();
       CHECK(fed == ESP_OK);
@@ -57,7 +57,7 @@ void supervisor_task_create(void) {
   static StaticEventGroup_t alive_storage;
   CHECK(alive_group == NULL);
   const esp_task_wdt_config_t wdt = {
-      .timeout_ms = CONFIG_ROCKET_WATCHDOG_TIMEOUT_MS, .idle_core_mask = 0U, .trigger_panic = true};
+      .timeout_ms = CONFIG_ROCKET_TIMING_WATCHDOG_TIMEOUT_MS, .idle_core_mask = 0U, .trigger_panic = true};
   const esp_err_t reconfigured = esp_task_wdt_reconfigure(&wdt);
   CHECK(reconfigured == ESP_OK);
   alive_group = xEventGroupCreateStatic(&alive_storage);

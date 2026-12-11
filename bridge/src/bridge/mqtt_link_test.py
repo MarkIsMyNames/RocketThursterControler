@@ -31,7 +31,7 @@ REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[3]
 CONFIG: Final[RocketConfig] = RocketConfig.model_validate_json(
     (REPO_ROOT / "config.json").read_text(encoding="utf-8")
 )
-PREFIX: Final[str] = CONFIG.topic_prefix
+PREFIX: Final[str] = CONFIG.mqtt.topic_prefix
 NOW: Final[datetime] = datetime(2030, 1, 2, 3, 4, 5, tzinfo=UTC)
 LIB: Final[ProtocolLib] = ProtocolLib()
 SAMPLE: Final[StatsSample] = StatsSample(
@@ -48,7 +48,7 @@ class FakeClock(Clock):
 
     @override
     async def sleep(self, seconds: float) -> None:
-        if seconds != CONFIG.mqtt_reconnect_s:
+        if seconds != CONFIG.mqtt.reconnect_s:
             await asyncio.Event().wait()
 
     @override

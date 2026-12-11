@@ -56,7 +56,7 @@ class AiomqttSession(MqttSession):
 def aiomqtt_connect(cfg: RocketConfig, secrets: BridgeSecrets) -> Connect:
     host: str
     port: int
-    host, port = cfg.broker_address()
+    host, port = cfg.mqtt.broker_address()
 
     @asynccontextmanager
     async def connect() -> AsyncGenerator[MqttSession]:
@@ -65,8 +65,8 @@ def aiomqtt_connect(cfg: RocketConfig, secrets: BridgeSecrets) -> Connect:
             port,
             username=secrets.mqtt_user.get_secret_value(),
             password=secrets.mqtt_password.get_secret_value(),
-            identifier=cfg.topic_prefix + CLIENT_ID_SUFFIX,
-            keepalive=cfg.mqtt_keepalive_s,
+            identifier=cfg.mqtt.topic_prefix + CLIENT_ID_SUFFIX,
+            keepalive=cfg.mqtt.keepalive_s,
         ) as client:
             yield AiomqttSession(client)
 
@@ -75,8 +75,8 @@ def aiomqtt_connect(cfg: RocketConfig, secrets: BridgeSecrets) -> Connect:
 
 class MqttRocketLink(RocketLink):
     def __init__(self, cfg: RocketConfig, connect: Connect, clock: Clock) -> None:
-        self._prefix: str = cfg.topic_prefix
-        self._reconnect_s: int = cfg.mqtt_reconnect_s
+        self._prefix: str = cfg.mqtt.topic_prefix
+        self._reconnect_s: int = cfg.mqtt.reconnect_s
         self._connect: Connect = connect
         self._clock: Clock = clock
         self._session: MqttSession | None = None

@@ -1,10 +1,9 @@
 """Writes firmware/sdkconfig.defaults.local from config.json and .env.
 
 Run from the repo root (CMake does this at configure time):
-uv run --project tools python tools/gen_config.py config.json firmware/sdkconfig.defaults.local
+uv run --project tools python tools/gen_config.py
 """
 
-import argparse
 from pathlib import Path
 from typing import Final
 
@@ -13,20 +12,13 @@ from markcom.kconfig import write_kconfig_defaults
 from markcom.runner import run
 
 KCONFIG_PREFIX: Final[str] = "ROCKET_"
+CONFIG_PATH: Final[Path] = Path("config.json")
+OUT_PATH: Final[Path] = Path("firmware/sdkconfig.defaults.local")
 
 
-def main(config: Path, out: Path) -> None:
-    run(
-        lambda rocket, secrets: write_kconfig_defaults(out, KCONFIG_PREFIX, [rocket, secrets]),
-        config,
-        RocketConfig,
-        RocketSecrets,
-    )
+def write_defaults(rocket: RocketConfig, secrets: RocketSecrets) -> None:
+    write_kconfig_defaults(OUT_PATH, KCONFIG_PREFIX, [rocket, secrets])
 
 
 if __name__ == "__main__":
-    parser: argparse.ArgumentParser = argparse.ArgumentParser()
-    parser.add_argument("config", type=Path)
-    parser.add_argument("out", type=Path)
-    arguments: argparse.Namespace = parser.parse_args()
-    main(arguments.config, arguments.out)
+    run(write_defaults, CONFIG_PATH, RocketConfig, RocketSecrets)

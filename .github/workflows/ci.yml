@@ -90,9 +90,11 @@ jobs:
       - name: Lint
         run: |
           . "$IDF_PATH/export.sh"
-          # host-built sources; ESP-IDF sources go through tidy_drivers.sh
+          # host-built sources with the host clang; target-only sources with Espressif's clang
           jq -r '.[].file' build-host/compile_commands.json | grep '/firmware/' | sort -u | xargs -r /usr/bin/clang-tidy -p build-host --quiet
-          tools/tidy_drivers.sh
+          uv run --project tools python tools/gen_clangd_db.py
+          tidy=$(find "${IDF_TOOLS_PATH:-$HOME/.espressif}/tools/esp-clang" -path '*/esp-clang/bin/clang-tidy' -type f | sort | tail -n 1)
+          jq -r '.[].file' build/tidy-drivers/compile_commands.json | xargs -r "$tidy" -p build/tidy-drivers --quiet --warnings-as-errors='*'
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json -i build-host
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport -I firmware/components/protocol/include firmware/main
       - name: Format check

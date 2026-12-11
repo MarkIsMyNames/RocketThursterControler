@@ -26,8 +26,8 @@ uv run bridge
 - The host build produces `build-host/libprotocol.so`; the bridge loads it through cffi. Rebuild both after any change under `firmware/components/protocol`.
 - The firmware build runs `tools/gen_config.py`, which reads `config.json` and `.env` and writes `firmware/sdkconfig.defaults.local` (git-ignored, holds the secrets). A missing or unknown key fails the build.
 - Run `uv run bridge` from the repository root; it reads `config.json` and `bridge/state.json` by relative path.
-- Set `broker_uri` in `config.json` to the broker's IPv4 address (`mqtt://<ip>:1883`; the port defaults to 1883). The rocket does no DNS lookup, so `gen_config.py` and the bridge reject a host name. The committed value `mqtt://192.0.2.1:1883` is a placeholder from the documentation address range.
-- `topic_prefix` is a placeholder (`cs4447/teamX/rocket`) until the lecturer gives the real one.
+- Set `mqtt.broker_uri` in `config.json` to the broker's IPv4 address (`mqtt://<ip>:1883`; the port defaults to 1883). The rocket does no DNS lookup, so `gen_config.py` and the bridge reject a host name. The committed value `mqtt://192.0.2.1:1883` is a placeholder from the documentation address range.
+- `mqtt.topic_prefix` is a placeholder (`cs4447/teamX/rocket`) until the lecturer gives the real one.
 
 CI and the tests use the placeholder values in `.env.example`, so no GitHub secrets are needed. Put real values only in your own `.env`.
 
@@ -35,12 +35,15 @@ CI and the tests use the placeholder values in `.env.example`, so no GitHub secr
 
 | Key or env variable | File | What it sets |
 |---|---|---|
-| `derate_start_c`, `derate_zero_c`, `rise_shutdown_c_per_s`, `rise_min_c` | `config.json` | Temperature limits (600 °C, 700 °C, 50 °C/s at or above 450 °C); the 750 °C over-temp line is set by the sensor hardware |
-| `slew_up_pct_per_s`, `slew_down_pct_per_s` | `config.json` | Thrust slew limits (25 %/s up, 50 %/s down) |
-| `tank_g`, `flow_g_per_s_full`, `low_fuel_*` | `config.json` | Fuel estimate and low-fuel switch debounce |
-| `queue_*`, `profile_points`, `stats_*`, `control_period_ms`, `watchdog_timeout_ms`, `supervisor_wait_ms` | `config.json` | Queue depths, profile size, STATS sampling, control period, watchdog; `profile_points` (128), `stats_sample_period_s` (1) and `stats_samples_per_frame` (4) are fixed by the frame layout and checked at build time |
-| `broker_uri`, `topic_prefix`, `mqtt_*`, `command_resend_ms` | `config.json` | MQTT broker and topics, shared by rocket and bridge |
-| `bridge_state_path`, `protocol_lib_path` | `config.json` | Bridge state file and the compiled protocol library |
+| `temperature` | `config.json` | Temperature limits (derate from 600 °C to 0 % at 700 °C, shutdown at 50 °C/s at or above 450 °C) and the over-temp re-check period; the 750 °C over-temp line is set by the sensor hardware |
+| `thrust` | `config.json` | Slew limits (25 %/s up, 50 %/s down) and profile size; `profile_points` (128) is fixed by the frame layout and checked at build time |
+| `fuel` | `config.json` | Fuel estimate and low-fuel switch debounce |
+| `stats` | `config.json` | STATS sampling; `sample_period_s` (1) and `samples_per_frame` (4) are fixed by the frame layout and checked at build time |
+| `timing` | `config.json` | Control period and watchdog |
+| `queue` | `config.json` | Queue depths |
+| `sensor` | `config.json` | Thermistor divider and ADC range |
+| `mqtt` | `config.json` | Broker, topics, keepalive, reconnect and command resend, shared by rocket and bridge |
+| `protocol`, `bridge` | `config.json` | Protocol version, the compiled protocol library and the bridge state file |
 | `log_level` | `config.json` | Bridge log level (the firmware doesn't read it) |
 | `WIFI_SSID`, `WIFI_PASSWORD` | `.env` | Wi-Fi network the rocket joins |
 | `MQTT_USER`, `MQTT_PASSWORD` | `.env` | Broker credentials (rocket and bridge) |
@@ -149,7 +152,7 @@ The bridge keeps its command ID counters in `bridge/state.json` (git-ignored). T
 | `uv run bandit -q -c pyproject.toml -r . -x ./.venv` | Python security scan (bandit) |
 | `uv run pip-audit` | Python dependency audit (pip-audit) |
 | `idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build` | Builds the bench configuration with `-Werror` |
-| `tools/tidy_drivers.sh` | clang-tidy for target-only code with Espressif's clang (needs both firmware builds first) |
+| `uv run --project tools python tools/gen_clangd_db.py` | Writes `build/clangd` (which `.clangd` points editors at) and `build/tidy-drivers` (for esp-clang's clang-tidy on target-only code); needs `build-host` and both firmware builds first |
 | `clang-tidy -p build-host --quiet` | Static analysis of the host-built sources (clang-tidy) |
 | `cppcheck --enable=all --error-exitcode=1 --quiet --project=build-host/compile_commands.json` | Static analysis (cppcheck) |
 | `clang-format --dry-run --Werror` | C format check (clang-format) |
@@ -180,14 +183,14 @@ These are estimates from reading the code, not measurements. Method:
 - The safety deadline of 1 ms (edge to valve closed) is a choice made for this analysis; the spec gives none.
 - The GPIO interrupt service is installed from `app_main`, which runs on core 0, so the three GPIO ISRs run on core 0 and wake the core 1 tasks across cores.
 
-| Task | Core | Priority | Period or trigger | Estimated WCET | Deadline | Predicted worst-case response | CPU % measured (fill in) |
-|---|---|---|---|---|---|---|---|
-| safety | 1 | 24 | Over-temp falling edge; while locked, every 1 s | 0.07 ms (lock); 0.02 ms (hold wake-up) | 1 ms | 0.09 ms = ISR and cross-core wake 0.003 + blocking by the valve critical section 0.017 + WCET 0.07 | |
-| control | 1 | 20 | Every 10 ms | 0.55 ms; 0.62 ms with a 128-point SET_PROFILE merge | 10 ms | 0.71 ms = WCET 0.62 + one safety run 0.07 + critical-section blocking 0.017 + tick ISR 0.007 | |
-| link | 0 | 12 | Frame received, or 100 ms receive timeout | 0.33 ms | 1 s (alive bit) | 5.3 ms = WCET 0.33 + Wi-Fi, lwIP and `esp_timer` burst 5.0 | |
-| stats | 0 | 8 | 1 s software timer | 0.10 ms; 3.2 ms once, with the FLIGHT NVS write | 1 s (next sample) | 5.5 ms = WCET 0.10 + one link run 0.33 + Wi-Fi burst 5.0 + ISRs 0.03 | |
-| fuel | 0 | 6 | Low-fuel falling edge, then every 20 ms while reading | 0.02 ms | 20 ms (next read) | 5.5 ms = WCET 0.02 + stats 0.10 + link 0.33 + Wi-Fi burst 5.0 | |
-| supervisor | 0 | 1 | About every 1 s, when every alive bit is set | 0.04 ms | 1 s (half the 2 s watchdog) | 5.5 ms = WCET 0.04 + fuel 0.02 + stats 0.10 + link 0.33 + Wi-Fi burst 5.0 | |
+| Task | Core | Priority | Period or trigger | Estimated WCET | Deadline | Predicted worst-case response |
+|---|---|---|---|---|---|---|
+| safety | 1 | 24 | Over-temp falling edge; while locked, every 1 s | 0.07 ms (lock); 0.02 ms (hold wake-up) | 1 ms | 0.09 ms = ISR and cross-core wake 0.003 + blocking by the valve critical section 0.017 + WCET 0.07 |
+| control | 1 | 20 | Every 10 ms | 0.55 ms; 0.62 ms with a 128-point SET_PROFILE merge | 10 ms | 0.71 ms = WCET 0.62 + one safety run 0.07 + critical-section blocking 0.017 + tick ISR 0.007 |
+| link | 0 | 12 | Frame received, or 100 ms receive timeout | 0.33 ms | 1 s (alive bit) | 5.3 ms = WCET 0.33 + Wi-Fi, lwIP and `esp_timer` burst 5.0 |
+| stats | 0 | 8 | 1 s software timer | 0.10 ms; 3.2 ms once, with the FLIGHT NVS write | 1 s (next sample) | 5.5 ms = WCET 0.10 + one link run 0.33 + Wi-Fi burst 5.0 + ISRs 0.03 |
+| fuel | 0 | 6 | Low-fuel falling edge, then every 20 ms while reading | 0.02 ms | 20 ms (next read) | 5.5 ms = WCET 0.02 + stats 0.10 + link 0.33 + Wi-Fi burst 5.0 |
+| supervisor | 0 | 1 | About every 1 s, when every alive bit is set | 0.04 ms | 1 s (half the 2 s watchdog) | 5.5 ms = WCET 0.04 + fuel 0.02 + stats 0.10 + link 0.33 + Wi-Fi burst 5.0 |
 
 Control WCET splits into about 0.48 ms for the eight ADC conversions (with margin) and 0.07 ms for the rest of the cycle (thermistor maths, engine step, profile lookup, servo write, fuel integration, RTC save). Every predicted response is under its deadline; the tightest is fuel at 5.5 ms against 20 ms.
 
@@ -197,21 +200,11 @@ Control WCET splits into about 0.48 ms for the eight ADC conversions (with margi
 | 0 | link (0.33 ms per 100 ms), stats (0.10 ms per 1 s), fuel (0.02 ms per 20 ms), supervisor (0.04 ms per 1 s) | 0.44% | 75.7% (n = 4) |
 | All six on one core, worst case | | 6.65% | 73.5% (n = 6) |
 
-Utilisation excludes Wi-Fi and lwIP, which the bench build below measures. The priorities are not strictly rate-monotonic (safety is above control by design; stats sits above the faster fuel task), so the bound is only a cross-check and the response-time table is the argument.
+Utilisation excludes Wi-Fi and lwIP. The priorities are not strictly rate-monotonic (safety is above control by design; stats sits above the faster fuel task), so the bound is only a cross-check and the response-time table is the argument.
 
 ### Flash writes
 
 On the ESP32 a flash write (NVS) pauses the other core whatever the code's placement: the flash driver stalls both cores while it works. Safety and control sit in IRAM and DRAM (`firmware/components/tasks/linker.lf`), so they can run while the cache is off, but they still stop for the length of the write, and the ADC and LEDC calls they make live in flash. The only flash write is FLIGHT, once at liftoff; accepted commands write RTC memory, not flash. A write is typically a few milliseconds; an NVS page change erases a 4 KB sector, which can take tens of milliseconds. So the worst-case control stall is the length of that one FLIGHT write, at most one sector erase, and it happens once, at liftoff; for that long control misses its 10 ms cycles and the valve holds its last position. These durations are typical values, not measured on this board.
-
-### Measure the per-task CPU column
-
-1. Build the bench configuration (it sets `CONFIG_ROCKET_TIMING_BENCH`, which swaps `timing_off.c` for `timing_bench.c`):
-   `idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build`
-2. Flash it and open the console:
-   `idf.py -C firmware -B build/bench -p /dev/ttyUSB0 flash monitor`
-3. Leave the rocket running for a minute with the bridge connected. The stats task prints the `vTaskGetRunTimeStats()` table every 4 s.
-4. Copy the last table (task name, absolute time, percentage) into the "CPU % measured" column above, and compare the percentages with the utilisation figures.
-5. Flash the flight build again (`build/flight`) afterwards; the bench build is not for flight.
 
 ## Rocket tasks
 
