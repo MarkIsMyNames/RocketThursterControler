@@ -5,8 +5,7 @@
     "main/*.c"
   ],
   "exclude": [
-    "**/*_test.c",
-    "components/coremqtt/**"
+    "**/*_test.c"
   ],
   "compile_commands": "../build/flight/compile_commands.json",
   "dynamic_calls": [],
