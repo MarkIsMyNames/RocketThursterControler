@@ -2,11 +2,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "freertos/FreeRTOS.h"
 #include "pins.h"
+#include "safe_assert.h"
 #include "valve.h"
 
 enum {

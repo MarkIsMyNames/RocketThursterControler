@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 
-#include "check.h"
+#include "safe_assert.h"
 #include "thrust.h"
 
 static const float MS_PER_S_F = 1000.0F;

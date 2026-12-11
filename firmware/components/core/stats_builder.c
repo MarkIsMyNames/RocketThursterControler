@@ -3,8 +3,8 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "check.h"
 #include "fuel.h"
+#include "safe_assert.h"
 #include "thrust.h"
 
 enum {

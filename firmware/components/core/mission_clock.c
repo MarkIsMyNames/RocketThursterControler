@@ -2,8 +2,8 @@
 
 #include <stdint.h>
 
-#include "check.h"
 #include "esp_timer.h"
+#include "safe_assert.h"
 
 enum { US_PER_DS = 100000 };
 

@@ -1,8 +1,8 @@
 #include <stdint.h>
 
-#include "check.h"
 #include "esp_timer.h"
 #include "fakes.h"
+#include "safe_assert.h"
 
 static int64_t now_us;
 

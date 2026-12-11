@@ -1,9 +1,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "fakes.h"
 #include "fuel_level.h"
+#include "safe_assert.h"
 
 static bool level_low;
 static uint32_t read_count;

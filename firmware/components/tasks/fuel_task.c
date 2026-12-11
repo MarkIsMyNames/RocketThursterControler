@@ -2,12 +2,12 @@
 #include <stdint.h>
 
 #include "alive_bits.h"
-#include "check.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "fuel_debounce.h"
 #include "fuel_level.h"
 #include "rocket_tasks.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 #include "stats_events.h"
 

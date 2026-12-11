@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
+#include "safe_assert.h"
 
 enum {
   ALIVE_ALWAYS = ALIVE_CONTROL | ALIVE_LINK | ALIVE_STATS,

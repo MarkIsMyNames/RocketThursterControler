@@ -2,9 +2,10 @@
 
 #include <string.h>
 
-#include "check.h"
+#include "crc16.h"
 #include "link.h"
 #include "profile.h"
+#include "safe_assert.h"
 
 enum {
   ID16_BITS = 16,
@@ -53,7 +54,7 @@ static size_t on_reset(link_logic_t* l, const frame_t* f, ring_t* cmd_q, frame_t
   const uint8_t id = f->body.reset.id;
   CHECK(l->ids != NULL);
   if (!l->ids->has_reset_id || id_is_newer(id, l->ids->last_reset_id, ID8_BITS)) {
-    if (!ring_push_reject(cmd_q, f)) {
+    if (ring_push(cmd_q, f) == RING_REJECTED) {
       return 0U;
     }
     l->ids->last_reset_id = id;
@@ -113,7 +114,7 @@ static size_t on_frame(link_logic_t* l, const frame_t* f, ring_t* cmd_q, frame_t
     case FRAME_RESET:
       return on_reset(l, f, cmd_q, out);
     case FRAME_SET_PROFILE:
-      (void)ring_push_reject(cmd_q, f);
+      (void)ring_push(cmd_q, f);
       return 0U;
     case FRAME_STATS:
     case FRAME_PROFILE_ACK:
@@ -160,7 +161,7 @@ size_t link_logic_on_result(link_logic_t* l, const profile_result_t* r, frame_t*
 void link_logic_pump_tx(link_logic_t* l, ring_t* frame_q) {
   CHECK(l != NULL && frame_q != NULL);
   CHECK(frame_q->elem == sizeof(down_frame_t));
-  const size_t bound = frame_q->mask + 2U;
+  const size_t bound = frame_q->capacity + 1U;
   CHECK(bound <= (size_t)PUMP_TX_MAX);
   for (size_t i = 0U; i < bound && i < (size_t)PUMP_TX_MAX; i++) {
     if (!l->has_pending) {

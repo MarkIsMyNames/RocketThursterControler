@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 
-#include "check.h"
+#include "safe_assert.h"
 
 static const float KELVIN_OFFSET = 273.15F;
 static const float REF_KELVIN = 298.15F; /* 25 C, where ntc_ohm is specified */

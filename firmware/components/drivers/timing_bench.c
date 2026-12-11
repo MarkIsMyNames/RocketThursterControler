@@ -1,8 +1,8 @@
 #include <stdio.h>
 
-#include "check.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "safe_assert.h"
 #include "timing.h"
 
 /* about 40 bytes per task line; room for every task with margin */

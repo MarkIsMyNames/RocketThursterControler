@@ -1,7 +1,7 @@
 #include <stdint.h>
 
-#include "check.h"
 #include "ring_lock.h"
+#include "safe_assert.h"
 
 static uint32_t ring_lock_depth;
 

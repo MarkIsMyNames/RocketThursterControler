@@ -1,9 +1,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "safe_assert.h"
 #include "store.h"
 
 static const char STORE_NAMESPACE[] = "rocket";

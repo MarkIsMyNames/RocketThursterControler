@@ -1,8 +1,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "check.h"
 #include "fakes.h"
+#include "safe_assert.h"
 #include "store.h"
 
 static store_data_t saved;

@@ -3,8 +3,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include "check.h"
 #include "fakes.h"
+#include "safe_assert.h"
 #include "unity.h"
 
 enum { FAIL_SAFE_CALLED = 0, FAIL_SAFE_MISSED = 1 };

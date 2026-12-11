@@ -3,13 +3,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "esp_attr.h"
 #include "esp_rtc_time.h"
 #include "esp_system.h"
 #include "link_logic.h"
 #include "mission_clock.h"
 #include "profile.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 
 /* sizes in the version, so a changed profile_t or command_ids_t reads as a new layout */

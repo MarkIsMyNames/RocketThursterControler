@@ -25,4 +25,5 @@ Steps a change needs that the code, README and skills don't teach.
 ## NASA rule tests
 
 - A new mutable file-scope variable fails rule 6 until it has an entry, with its reason, in `e2e/allowlists.toml`; prefer a function-scope `static` or a field in the task's state struct.
-- `check_failed` is link-time: `firmware/components/drivers/check_esp.c` on the rocket, `firmware/components/protocol/check_host.c` on the host. Both call `valve_fail_safe()` first, so every valve driver and the fake valve must define it.
+- `CHECK`, the ring, bitpack and crc16 come from markcom-c, pinned once in `firmware/markcom_c.cmake`. `check_failed` is `firmware/components/drivers/check_esp.c` on the rocket and markcom-c's stdio one on the host; both call `check_fail_safe()` (`firmware/components/core/fail_safe.c`), which calls `valve_fail_safe()`, so every valve driver and the fake valve must define it.
+- On the rocket markcom-c is the `markcom_c` IDF component, and the rocket's `ring_lock` lives in it (`ring_lock_freertos.c`): in another archive the linker can't find it after `ring.c` pulls it in.

@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "check.h"
+#include "safe_assert.h"
 
 void fuel_debounce_init(fuel_debounce_t* d, uint8_t confirm_count) {
   CHECK(d != NULL);

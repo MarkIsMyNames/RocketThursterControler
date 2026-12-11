@@ -2,8 +2,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "fakes.h"
+#include "safe_assert.h"
 #include "valve.h"
 
 enum { VALVE_CLOSED = 0, VALVE_MAX_PCT = 100 };

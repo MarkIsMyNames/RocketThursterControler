@@ -3,7 +3,6 @@
 #include <stdint.h>
 
 #include "alive_bits.h"
-#include "check.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -12,6 +11,7 @@
 #include "mission_clock.h"
 #include "ring.h"
 #include "rocket_tasks.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 #include "stats_builder.h"
 #include "stats_events.h"
@@ -49,7 +49,7 @@ static void stats_send(stats_state_t* s, const frame_t* f) {
   down_frame_t down;
   const bool encoded = down_frame_encode(f, &down);
   CHECK(encoded);
-  (void)ring_push_drop_oldest(s->frame_q, &down);
+  (void)ring_push(s->frame_q, &down);
 }
 
 /* keeps the newest summary; an empty queue repeats the last one */

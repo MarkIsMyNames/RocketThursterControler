@@ -30,6 +30,11 @@ FetchContent_Declare(unity
 FetchContent_MakeAvailable(unity)
 set_target_properties(unity PROPERTIES SYSTEM TRUE)
 
+# libprotocol.so links markcom_c in
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+include(${REPO_ROOT}/firmware/markcom_c.cmake)
+add_subdirectory(${MARKCOM_C_DIR} ${CMAKE_BINARY_DIR}/markcom_c EXCLUDE_FROM_ALL)
+
 foreach(key derate_start_c derate_zero_c slew_up_pct_per_s slew_down_pct_per_s rise_shutdown_c_per_s rise_min_c control_period_ms)
   string(JSON value GET ${CONFIG_JSON} ${key})
   string(TOUPPER ${key} upper)
@@ -37,24 +42,22 @@ foreach(key derate_start_c derate_zero_c slew_up_pct_per_s slew_down_pct_per_s r
 endforeach()
 
 set(PROTOCOL_SOURCES
-  ${PROTOCOL_DIR}/bitpack.c
-  ${PROTOCOL_DIR}/check_host.c
-  ${PROTOCOL_DIR}/crc16.c
   ${PROTOCOL_DIR}/frame.c
 )
 
-# check_failed calls valve_fail_safe: the bridge's library gets the laptop's no-op, tests the fake valve
-add_library(protocol SHARED ${PROTOCOL_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/valve_none.c)
+# check_fail_safe calls valve_fail_safe: the bridge's library gets the laptop's no-op, tests the fake valve
+add_library(protocol SHARED ${PROTOCOL_SOURCES} ${CORE_DIR}/fail_safe.c ${CMAKE_CURRENT_SOURCE_DIR}/valve_none.c)
 add_library(protocol_cov STATIC ${PROTOCOL_SOURCES})
 foreach(lib protocol protocol_cov)
   target_include_directories(${lib} PUBLIC ${PROTOCOL_DIR}/include ${INTERFACES_DIR}/include)
   target_compile_definitions(${lib} PRIVATE PROTOCOL_VERSION=${PROTOCOL_VERSION})
   target_compile_options(${lib} PRIVATE ${STRICT_FLAGS})
+  target_link_libraries(${lib} PUBLIC markcom_c)
 endforeach()
 target_compile_options(protocol_cov PUBLIC --coverage)
 target_link_options(protocol_cov PUBLIC --coverage)
 
-foreach(name bitpack check_host crc16 frame)
+foreach(name frame)
   add_executable(${name}_test ${PROTOCOL_DIR}/${name}_test.c)
   target_link_libraries(${name}_test PRIVATE protocol_cov core_cov fakes unity)
   target_compile_options(${name}_test PRIVATE ${STRICT_FLAGS})
@@ -62,7 +65,7 @@ foreach(name bitpack check_host crc16 frame)
 endforeach()
 
 add_test(NAME libprotocol_exports
-  COMMAND sh -c "nm -D --defined-only \"$0\" | grep -c -w -e crc16_ccitt_false -e frame_encode -e frame_decode | grep -qx 3"
+  COMMAND sh -c "nm -D --defined-only \"$0\" | grep -c -w -e frame_encode -e frame_decode | grep -qx 2"
           $<TARGET_FILE:protocol>)
 
 set(CORE_SOURCES
@@ -71,7 +74,6 @@ set(CORE_SOURCES
   ${CORE_DIR}/link_logic.c
   ${CORE_DIR}/mission_clock.c
   ${CORE_DIR}/profile.c
-  ${CORE_DIR}/ring.c
   ${CORE_DIR}/stats_builder.c
   ${CORE_DIR}/thermistor.c
   ${CORE_DIR}/thrust.c
@@ -83,15 +85,17 @@ target_compile_definitions(core_cov PRIVATE ${CORE_DEFINITIONS})
 target_compile_options(core_cov PRIVATE ${STRICT_FLAGS} --coverage)
 target_link_libraries(core_cov PUBLIC protocol_cov m)
 
-foreach(name engine fuel profile ring stats_builder thermistor thrust)
+foreach(name engine fail_safe fuel profile stats_builder thermistor thrust)
   add_executable(${name}_test ${CORE_DIR}/${name}_test.c)
   target_link_libraries(${name}_test PRIVATE core_cov fakes unity)
   target_compile_options(${name}_test PRIVATE ${STRICT_FLAGS})
   add_test(NAME ${name}_test COMMAND ${name}_test)
 endforeach()
 
-# One fake per interface; an object library so a second definition of any interface function fails the link
+# One fake per interface; an object library so a second definition of any interface function fails the link.
+# fail_safe.c rides along because markcom_c, linked last, calls its check_fail_safe
 add_library(fakes OBJECT
+  ${CORE_DIR}/fail_safe.c
   ${FAKES_DIR}/fakes.c
   ${FAKES_DIR}/esp_timer_fake.c
   ${FAKES_DIR}/fuel_level_fake.c
@@ -104,6 +108,7 @@ add_library(fakes OBJECT
 )
 target_include_directories(fakes PUBLIC ${FAKES_DIR}/include ${INTERFACES_DIR}/include ${PROTOCOL_DIR}/include)
 target_compile_options(fakes PRIVATE ${STRICT_FLAGS})
+target_link_libraries(fakes PUBLIC markcom_c)
 
 add_executable(mission_clock_test ${CORE_DIR}/mission_clock_test.c)
 target_link_libraries(mission_clock_test PRIVATE core_cov fakes unity)

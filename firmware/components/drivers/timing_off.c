@@ -1,6 +1,6 @@
 #include <stdbool.h>
 
-#include "check.h"
+#include "safe_assert.h"
 #include "timing.h"
 
 /* flight build: no run-time stats */

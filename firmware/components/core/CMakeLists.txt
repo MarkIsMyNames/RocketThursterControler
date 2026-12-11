@@ -1,5 +1,5 @@
 idf_component_register(
-  SRCS engine.c fuel.c link_logic.c mission_clock.c profile.c ring.c ring_lock_freertos.c stats_builder.c thermistor.c thrust.c
+  SRCS engine.c fail_safe.c fuel.c link_logic.c mission_clock.c profile.c stats_builder.c thermistor.c thrust.c
   INCLUDE_DIRS include
   REQUIRES protocol interfaces
   PRIV_REQUIRES esp_timer freertos
