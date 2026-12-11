@@ -89,8 +89,14 @@ def test_strip_gcc_only_keeps_exactly_the_clang_flags(lines: list[str]) -> None:
 
 
 def test_picolibc_include_sits_beside_the_toolchain_bin(tmp_path: Path) -> None:
+    (tmp_path / "picolibc" / "include").mkdir(parents=True)
     gcc: Path = tmp_path / "bin" / "xtensa-esp32-elf-gcc"
     assert picolibc_include(str(gcc)) == tmp_path.resolve() / "picolibc" / "include"
+
+
+def test_picolibc_include_without_picolibc_headers_raises(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        picolibc_include(str(tmp_path / "bin" / "xtensa-esp32-elf-gcc"))
 
 
 def test_picolibc_include_without_gcc_raises() -> None:

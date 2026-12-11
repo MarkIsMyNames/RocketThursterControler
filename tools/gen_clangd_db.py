@@ -124,10 +124,14 @@ def _read_entries(path: Path) -> list[Entry]:
 
 def picolibc_include(gcc: str | None) -> Path:
     if gcc is None:
-        missing: str = f"{GCC} is not on PATH"
-        raise FileNotFoundError(missing)
+        not_on_path: str = f"{GCC} is not on PATH"
+        raise FileNotFoundError(not_on_path)
     # picolibc sits beside the toolchain's bin/, where gcc -print-sysroot points
-    return Path(gcc).resolve().parent.parent / PICOLIBC_INCLUDE
+    include: Path = Path(gcc).resolve().parent.parent / PICOLIBC_INCLUDE
+    if not include.is_dir():
+        not_found: str = f"no picolibc headers at {include}; is {gcc} an ESP-IDF 6 toolchain?"
+        raise FileNotFoundError(not_found)
+    return include
 
 
 def _write_cflags(repo: Path, directory: Path) -> None:
