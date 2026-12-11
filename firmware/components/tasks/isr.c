@@ -40,12 +40,12 @@ static void liftoff_isr(void* arg) {
 static void isr_add_line(int gpio, gpio_int_type_t edge, gpio_isr_t isr, TaskHandle_t task) {
   CHECK(GPIO_IS_VALID_GPIO(gpio) && (task != NULL));
   CHECK(((edge == GPIO_INTR_NEGEDGE) || (edge == GPIO_INTR_POSEDGE)) && (isr != NULL));
-  const gpio_config_t cfg = {.pin_bit_mask = 1ULL << (uint32_t)gpio,
-                             .mode = GPIO_MODE_INPUT,
-                             .pull_up_en = GPIO_PULLUP_ENABLE,
-                             .pull_down_en = GPIO_PULLDOWN_DISABLE,
-                             .intr_type = edge};
-  const esp_err_t configured = gpio_config(&cfg);
+  const gpio_config_t config = {.pin_bit_mask = 1ULL << (uint32_t)gpio,
+                                .mode = GPIO_MODE_INPUT,
+                                .pull_up_en = GPIO_PULLUP_ENABLE,
+                                .pull_down_en = GPIO_PULLDOWN_DISABLE,
+                                .intr_type = edge};
+  const esp_err_t configured = gpio_config(&config);
   CHECK(configured == ESP_OK);
   const esp_err_t added = gpio_isr_handler_add(gpio, isr, task);
   CHECK(added == ESP_OK);

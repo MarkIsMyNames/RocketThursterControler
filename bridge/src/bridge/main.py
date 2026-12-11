@@ -63,13 +63,13 @@ class Bridge:
 
 
 async def run_bridge(
-    cfg: RocketConfig, connect: Connect, lib: ProtocolLib, state: IdState, clock: Clock
+    config: RocketConfig, connect: Connect, lib: ProtocolLib, state: IdState, clock: Clock
 ) -> None:
-    link: MqttRocketLink = MqttRocketLink(cfg, connect, clock)
+    link: MqttRocketLink = MqttRocketLink(config, connect, clock)
     async with (
         link,
         CommandSender(
-            link, lib, state, clock, cfg.mqtt.command_resend_ms / MS_PER_SECOND
+            link, lib, state, clock, config.mqtt.command_resend_ms / MS_PER_SECOND
         ) as sender,
         asyncio.TaskGroup() as group,
     ):

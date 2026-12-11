@@ -38,18 +38,18 @@ static void on_wifi_event(void* arg, esp_event_base_t base, int32_t id, void* da
 static bool wifi_configure(void) {
   static const char WIFI_SSID[] = CONFIG_ROCKET_WIFI_SSID;
   static const char WIFI_PASSWORD[] = CONFIG_ROCKET_WIFI_PASSWORD;
-  wifi_config_t cfg;
+  wifi_config_t config;
   /* the station config fields need no NUL when full */
-  _Static_assert((sizeof(WIFI_SSID) - 1U) <= sizeof(cfg.sta.ssid), "Wi-Fi SSID too long");
-  _Static_assert((sizeof(WIFI_PASSWORD) - 1U) <= sizeof(cfg.sta.password), "Wi-Fi password too long");
-  (void)memset(&cfg, 0, sizeof(cfg));
-  (void)memcpy(cfg.sta.ssid, WIFI_SSID, sizeof(WIFI_SSID) - 1U);
-  (void)memcpy(cfg.sta.password, WIFI_PASSWORD, sizeof(WIFI_PASSWORD) - 1U);
-  CHECK(cfg.sta.ssid[0] != 0U);
+  _Static_assert((sizeof(WIFI_SSID) - 1U) <= sizeof(config.sta.ssid), "Wi-Fi SSID too long");
+  _Static_assert((sizeof(WIFI_PASSWORD) - 1U) <= sizeof(config.sta.password), "Wi-Fi password too long");
+  (void)memset(&config, 0, sizeof(config));
+  (void)memcpy(config.sta.ssid, WIFI_SSID, sizeof(WIFI_SSID) - 1U);
+  (void)memcpy(config.sta.password, WIFI_PASSWORD, sizeof(WIFI_PASSWORD) - 1U);
+  CHECK(config.sta.ssid[0] != 0U);
   wifi_mode_t mode = WIFI_MODE_NULL;
   const esp_err_t initialised = esp_wifi_get_mode(&mode);
   CHECK(initialised == ESP_OK);
-  return (esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK) && (esp_wifi_set_config(WIFI_IF_STA, &cfg) == ESP_OK);
+  return (esp_wifi_set_mode(WIFI_MODE_STA) == ESP_OK) && (esp_wifi_set_config(WIFI_IF_STA, &config) == ESP_OK);
 }
 
 static bool wifi_init_station(void) {
