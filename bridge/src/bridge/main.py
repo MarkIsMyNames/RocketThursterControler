@@ -6,13 +6,12 @@ from pathlib import Path
 from typing import Final
 
 from markcom.runner import run
-from paho.mqtt.client import Client
 
 from bridge.codec import DiagFrame, Frame, ProfileAck, ProtocolLib, ResetAck, StatsFrame
 from bridge.commands import Clock, CommandSender, SystemClock
 from bridge.config import BridgeSecrets, RocketConfig
 from bridge.convert import TimeUnwrapper, diag_to_json, stats_to_json
-from bridge.mqtt_link import DIAG_TOPIC, STATS_TOPIC, MqttClient, MqttRocketLink, PahoMqttClient
+from bridge.mqtt_link import DIAG_TOPIC, STATS_TOPIC, Connect, MqttRocketLink, aiomqtt_connect
 from bridge.state import IdState
 
 LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
@@ -31,7 +30,7 @@ class Bridge:
         async for payload in self._link.receive():
             frame: Frame | None = lib.decode(payload)
             if frame is not None:
-                self._route(frame)
+                await self._route(frame)
 
     async def pump_commands(self) -> None:
         async for payload in self._link.receive_commands():
@@ -46,27 +45,27 @@ class Bridge:
             else:
                 LOGGER.warning("Dropped command that is not a JSON object")
 
-    def _route(self, frame: Frame) -> None:
+    async def _route(self, frame: Frame) -> None:
         match frame:
             case StatsFrame():
                 for sample in stats_to_json(frame, self._unwrap, self._clock.now()):
-                    self._publish(STATS_TOPIC, sample)
+                    await self._publish(STATS_TOPIC, sample)
             case DiagFrame():
                 self._unwrap.on_diag(frame)
-                self._publish(DIAG_TOPIC, diag_to_json(frame, self._clock.now()))
+                await self._publish(DIAG_TOPIC, diag_to_json(frame, self._clock.now()))
             case ProfileAck() | ResetAck():
                 self._sender.on_ack(frame)
             case _:
                 LOGGER.warning("Ignored frame of unexpected kind %s", type(frame).__name__)
 
-    def _publish(self, topic: str, body: dict[str, object]) -> None:
-        self._link.publish_json(topic, json.dumps(body).encode())
+    async def _publish(self, topic: str, body: dict[str, object]) -> None:
+        await self._link.publish_json(topic, json.dumps(body).encode())
 
 
 async def run_bridge(
-    cfg: RocketConfig, client: MqttClient, lib: ProtocolLib, state: IdState, clock: Clock
+    cfg: RocketConfig, connect: Connect, lib: ProtocolLib, state: IdState, clock: Clock
 ) -> None:
-    link: MqttRocketLink = MqttRocketLink(cfg, client)
+    link: MqttRocketLink = MqttRocketLink(cfg, connect, clock)
     async with (
         link,
         CommandSender(link, lib, state, clock, cfg.command_resend_ms / MS_PER_SECOND) as sender,
@@ -78,9 +77,14 @@ async def run_bridge(
 
 
 def start(cfg: RocketConfig, secrets: BridgeSecrets) -> None:
-    client: MqttClient = PahoMqttClient(cfg, secrets, Client)
     asyncio.run(
-        run_bridge(cfg, client, ProtocolLib(), IdState(Path(cfg.bridge_state_path)), SystemClock())
+        run_bridge(
+            cfg,
+            aiomqtt_connect(cfg, secrets),
+            ProtocolLib(),
+            IdState(Path(cfg.bridge_state_path)),
+            SystemClock(),
+        )
     )
 
 

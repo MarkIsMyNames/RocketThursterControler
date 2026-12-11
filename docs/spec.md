@@ -208,7 +208,7 @@ MQTT topics:
 - `down` -> decodes frames; STATS -> JSON on `stats`, DIAG -> JSON on `diag`.
 - If its state file is lost, power-cycle the rocket too so both ID counters restart together; otherwise the rocket rejects the bridge's IDs as older.
 - `RocketLink` interface (send frame, receive frames), MQTT implementation for the demo, so a radio receiver can replace it.
-- Survives broker disconnects; while disconnected it skips publishing (paho would queue without limit) and the command resend loop sends again once it reconnects.
+- Survives broker disconnects; while disconnected it skips publishing (the client would otherwise queue without limit) and the command resend loop sends again once it reconnects (it retries every `mqtt_reconnect_s`).
 
 ## Implementation details (defaults for the plan's gaps)
 
@@ -221,7 +221,7 @@ MQTT topics:
 - Rise rate: ring of the last 100 control-cycle temperatures; the first 1 s after boot or RESET is exempt.
 - Link: coreMQTT (latest release, fetched by tag and SHA-256 in `firmware/coremqtt.cmake`), broker URI an IPv4 literal (`mqtt://<IPv4>[:port]`, port 1883 when left out; the rocket does no DNS lookup, so config validation rejects a host name), SUBACK checked (refused -> socket closed and reconnect), keep-alive 10 s, client ID `<prefix>-rocket`, reconnect every 2 s, 512 B network buffer.
 - DIAG reset reason: ESP-IDF `esp_reset_reason_t` value directly (0–15).
-- Bridge: state file `bridge/state.json` (git-ignored) with both counters; no resend limit; mission time = latest unwrapped STATS time. MQTT client: paho-mqtt. cffi API mode; `libprotocol.so` built by CMake into `build-host/`, path in bridge `config.json`.
+- Bridge: state file `bridge/state.json` (git-ignored) with both counters; no resend limit; mission time = latest unwrapped STATS time. MQTT client: aiomqtt (asyncio over paho), with the bridge's own reconnect loop. cffi API mode; `libprotocol.so` built by CMake into `build-host/`, path in bridge `config.json`.
 - SG90: 50 Hz, 14-bit LEDC, 1.0 ms = 0 % (closed), 2.0 ms = 100 %.
 - `CHECK(cond)`: on failure closes the valve at once (`valve_fail_safe()`: no lock, no log), logs the file and line (`esp_rom_printf` on the rocket, safe in a critical section) and calls `abort()`, so the board reboots with the valve closed. Constant conditions are `_Static_assert`s instead, and a call with side effects is never inside a `CHECK`. Rule 5 counts `CHECK` and `configASSERT` per function body.
 - Stacks: safety 2 KB, control 4 KB, link 6 KB, stats 3 KB, fuel 2 KB, supervisor 2 KB. ESP-IDF v6.1.1; CI image `espressif/idf:v6.1.1`.
