@@ -4,9 +4,9 @@ version = "0.1.0"
 description = "Headless ground bridge: rocket binary frames to and from JSON over MQTT."
 requires-python = ">=3.13"
 dependencies = [
+    "aiomqtt>=2.4",
     "cffi>=2.0",
     "markcom",
-    "paho-mqtt>=2.1",
     "pydantic>=2.12",
 ]
 
@@ -29,7 +29,7 @@ dev = [
 
 [tool.uv.sources]
 # Shared start-up library from the markcom repo; bump the tag to upgrade.
-markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.10.0" }
+markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.11.0" }
 
 [build-system]
 requires = ["hatchling"]

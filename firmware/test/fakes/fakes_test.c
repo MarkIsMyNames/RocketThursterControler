@@ -105,10 +105,10 @@ static void test_fuel_level_follows_set(void) {
   TEST_ASSERT_TRUE(fuel_level_is_low());
 }
 
-static void test_timing_report_counted(void) {
-  timing_report();
-  timing_report();
-  TEST_ASSERT_EQUAL_UINT32(2U, fake_timing_report_count());
+static void test_timing_print_counted(void) {
+  timing_print();
+  timing_print();
+  TEST_ASSERT_EQUAL_UINT32(2U, fake_timing_print_count());
 }
 
 int main(void) {
@@ -125,6 +125,6 @@ int main(void) {
   RUN_TEST(test_temp_returns_set_value);
   RUN_TEST(test_temp_reports_fault);
   RUN_TEST(test_fuel_level_follows_set);
-  RUN_TEST(test_timing_report_counted);
+  RUN_TEST(test_timing_print_counted);
   return UNITY_END();
 }

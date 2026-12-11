@@ -1,14 +1,13 @@
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from types import TracebackType
 from typing import Final, Protocol, Self, override
 
-from paho.mqtt.client import Client, ConnectFlags, MQTTMessage
-from paho.mqtt.enums import CallbackAPIVersion
-from paho.mqtt.properties import Properties
-from paho.mqtt.reasoncodes import ReasonCode
+import aiomqtt
 
+from bridge.commands import Clock
 from bridge.config import BridgeSecrets, RocketConfig
 from bridge.link import RocketLink
 
@@ -23,88 +22,70 @@ DIAG_TOPIC: Final[str] = "diag"
 CLIENT_ID_SUFFIX: Final[str] = "-bridge"
 
 
-class MqttClient(Protocol):
-    def start(
-        self, on_connect: Callable[[], None], on_message: Callable[[str, bytes], None]
-    ) -> None: ...
+class MqttSession(Protocol):
+    """One open broker connection."""
 
-    def subscribe(self, topic: str, qos: int) -> None: ...
+    async def subscribe(self, topic: str, qos: int) -> None: ...
 
-    def publish(self, topic: str, payload: bytes, qos: int) -> None: ...
+    async def publish(self, topic: str, payload: bytes, qos: int) -> None: ...
 
-    def stop(self) -> None: ...
+    def messages(self) -> AsyncIterator[tuple[str, bytes]]: ...
 
 
-class PahoMqttClient(MqttClient):
-    def __init__(
-        self,
-        cfg: RocketConfig,
-        secrets: BridgeSecrets,
-        factory: Callable[[CallbackAPIVersion, str], Client],
-    ) -> None:
-        self._host: str
-        self._port: int
-        self._host, self._port = cfg.broker_address()
-        self._keepalive_s: int = cfg.mqtt_keepalive_s
-        self._client: Client = factory(
-            CallbackAPIVersion.VERSION2, cfg.topic_prefix + CLIENT_ID_SUFFIX
-        )
-        self._client.username_pw_set(
-            secrets.mqtt_user.get_secret_value(), secrets.mqtt_password.get_secret_value()
-        )
-        self._client.reconnect_delay_set(cfg.mqtt_reconnect_s, cfg.mqtt_reconnect_s)
+type Connect = Callable[[], AbstractAsyncContextManager[MqttSession]]
+
+
+class AiomqttSession(MqttSession):
+    def __init__(self, client: aiomqtt.Client) -> None:
+        self._client: aiomqtt.Client = client
 
     @override
-    def start(
-        self, on_connect: Callable[[], None], on_message: Callable[[str, bytes], None]
-    ) -> None:
-        def connected(
-            _client: Client,
-            _userdata: None,
-            _flags: ConnectFlags,
-            _reason: ReasonCode,
-            _properties: Properties | None,
-        ) -> None:
-            on_connect()
-
-        def received(_client: Client, _userdata: None, message: MQTTMessage) -> None:
-            on_message(message.topic, bytes(message.payload))
-
-        self._client.on_connect = connected
-        self._client.on_message = received
-        # async connect keeps retrying in the loop thread, so a broker outage at start is survived
-        self._client.connect_async(self._host, self._port, self._keepalive_s)
-        self._client.loop_start()
+    async def subscribe(self, topic: str, qos: int) -> None:
+        await self._client.subscribe(topic, qos)
 
     @override
-    def subscribe(self, topic: str, qos: int) -> None:
-        self._client.subscribe(topic, qos)
+    async def publish(self, topic: str, payload: bytes, qos: int) -> None:
+        await self._client.publish(topic, payload, qos)
 
     @override
-    def publish(self, topic: str, payload: bytes, qos: int) -> None:
-        # paho queues without bound while disconnected; the command resend loop covers the gap
-        if not self._client.is_connected():
-            LOGGER.warning("Skipped publish on %s while disconnected from the broker", topic)
-            return
-        self._client.publish(topic, payload, qos)
+    async def messages(self) -> AsyncIterator[tuple[str, bytes]]:
+        async for message in self._client.messages:
+            yield message.topic.value, message.payload
 
-    @override
-    def stop(self) -> None:
-        self._client.disconnect()
-        self._client.loop_stop()
+
+def aiomqtt_connect(cfg: RocketConfig, secrets: BridgeSecrets) -> Connect:
+    host: str
+    port: int
+    host, port = cfg.broker_address()
+
+    @asynccontextmanager
+    async def connect() -> AsyncGenerator[MqttSession]:
+        async with aiomqtt.Client(
+            host,
+            port,
+            username=secrets.mqtt_user.get_secret_value(),
+            password=secrets.mqtt_password.get_secret_value(),
+            identifier=cfg.topic_prefix + CLIENT_ID_SUFFIX,
+            keepalive=cfg.mqtt_keepalive_s,
+        ) as client:
+            yield AiomqttSession(client)
+
+    return connect
 
 
 class MqttRocketLink(RocketLink):
-    def __init__(self, cfg: RocketConfig, client: MqttClient) -> None:
+    def __init__(self, cfg: RocketConfig, connect: Connect, clock: Clock) -> None:
         self._prefix: str = cfg.topic_prefix
-        self._client: MqttClient = client
+        self._reconnect_s: int = cfg.mqtt_reconnect_s
+        self._connect: Connect = connect
+        self._clock: Clock = clock
+        self._session: MqttSession | None = None
         self._down: asyncio.Queue[bytes] = asyncio.Queue()
         self._commands: asyncio.Queue[bytes] = asyncio.Queue()
-        self._loop: asyncio.AbstractEventLoop | None = None
+        self._task: asyncio.Task[None] | None = None
 
     async def __aenter__(self) -> Self:
-        self._loop = asyncio.get_running_loop()
-        self._client.start(self._on_connect, self._on_message)
+        self._task = asyncio.create_task(self._stay_connected())
         return self
 
     async def __aexit__(
@@ -113,11 +94,13 @@ class MqttRocketLink(RocketLink):
         exc: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        self._client.stop()
+        if self._task is not None:
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
 
     @override
     async def send(self, frame: bytes) -> None:
-        self._client.publish(self._topic(UP_TOPIC), frame, QOS_AT_LEAST_ONCE)
+        await self._publish(UP_TOPIC, frame, QOS_AT_LEAST_ONCE)
 
     @override
     def receive(self) -> AsyncIterator[bytes]:
@@ -126,27 +109,50 @@ class MqttRocketLink(RocketLink):
     def receive_commands(self) -> AsyncIterator[bytes]:
         return self._drain(self._commands)
 
-    def publish_json(self, topic: str, payload: bytes) -> None:
-        self._client.publish(self._topic(topic), payload, QOS_AT_MOST_ONCE)
+    async def publish_json(self, topic: str, payload: bytes) -> None:
+        await self._publish(topic, payload, QOS_AT_MOST_ONCE)
 
     def _topic(self, name: str) -> str:
         return f"{self._prefix}/{name}"
 
-    def _on_connect(self) -> None:
+    async def _publish(self, name: str, payload: bytes, qos: int) -> None:
+        # the command resend loop covers frames skipped while disconnected
+        if self._session is None:
+            LOGGER.warning("Skipped publish on %s while disconnected from the broker", name)
+            return
+        await self._session.publish(self._topic(name), payload, qos)
+
+    async def _stay_connected(self) -> None:
+        while True:
+            try:
+                async with self._connect() as session:
+                    await self._serve(session)
+            except aiomqtt.MqttError as error:
+                LOGGER.warning(
+                    "Lost the broker connection (%s); reconnecting in %d s",
+                    error,
+                    self._reconnect_s,
+                )
+            self._session = None
+            await self._clock.sleep(self._reconnect_s)
+
+    async def _serve(self, session: MqttSession) -> None:
         LOGGER.info("Connected to broker; subscribing")
-        self._client.subscribe(self._topic(DOWN_TOPIC), QOS_AT_MOST_ONCE)
-        self._client.subscribe(self._topic(CMD_TOPIC), QOS_AT_LEAST_ONCE)
+        await session.subscribe(self._topic(DOWN_TOPIC), QOS_AT_MOST_ONCE)
+        await session.subscribe(self._topic(CMD_TOPIC), QOS_AT_LEAST_ONCE)
+        self._session = session
+        async for topic, payload in session.messages():
+            self._on_message(topic, payload)
 
     def _on_message(self, topic: str, payload: bytes) -> None:
         queue: asyncio.Queue[bytes] | None = {
             self._topic(DOWN_TOPIC): self._down,
             self._topic(CMD_TOPIC): self._commands,
         }.get(topic)
-        if queue is None or self._loop is None:
+        if queue is None:
             LOGGER.warning("Ignored message on topic %s", topic)
             return
-        # paho calls from its own thread
-        self._loop.call_soon_threadsafe(queue.put_nowait, payload)
+        queue.put_nowait(payload)
 
     @staticmethod
     async def _drain(queue: asyncio.Queue[bytes]) -> AsyncIterator[bytes]:

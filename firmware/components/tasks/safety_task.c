@@ -24,28 +24,30 @@ static void safety_lock(TaskHandle_t stats) {
 
 /* true once unlocked */
 static bool safety_hold(TaskHandle_t stats, uint32_t locked_s) {
-  CHECK(stats != NULL);
+  CHECK((stats != NULL) && (locked_s > 0U));
   CHECK(valve_is_locked());
   vTaskDelay(pdMS_TO_TICKS(ALIVE_PERIOD_MS));
   alive_set(ALIVE_SAFETY);
-  if (!safety_recheck_due(locked_s, CONFIG_ROCKET_CRITICAL_RECHECK_S) || overtemp_line_tripped()) {
-    return false;
+  bool unlocked = safety_recheck_due(locked_s, CONFIG_ROCKET_CRITICAL_RECHECK_S) && !overtemp_line_tripped();
+  if (unlocked) {
+    valve_unlock();
+    /* edges from the locked period are stale; the line is read again after the drain, so none is missed */
+    (void)ulTaskNotifyTake(pdTRUE, 0);
+    unlocked = !overtemp_line_tripped();
+    if (!unlocked) {
+      valve_lock();
+    }
   }
-  valve_unlock();
-  /* edges from the locked period are stale; the line is read again after the drain, so none is missed */
-  (void)ulTaskNotifyTake(pdTRUE, 0);
-  if (overtemp_line_tripped()) {
-    valve_lock();
-    return false;
+  if (unlocked) {
+    alive_unwatch(ALIVE_SAFETY);
+    (void)xTaskNotify(stats, STATS_EVENT_RECOVERED, eSetBits);
   }
-  alive_unwatch(ALIVE_SAFETY);
-  (void)xTaskNotify(stats, STATS_EVENT_RECOVERED, eSetBits);
-  return true;
+  return unlocked;
 }
 
 static void safety_run(void* arg) {
+  CHECK(arg != NULL);
   TaskHandle_t stats = (TaskHandle_t)arg;
-  CHECK(stats != NULL);
   bool locked = false;
   uint32_t locked_s = 0U;
   for (;;) {

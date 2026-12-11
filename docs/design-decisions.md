@@ -142,7 +142,7 @@ The control task runs every 10 ms, so it doesn't need to hear from the safety ta
 Each frame costs 3 bytes of header and CRC, and samples come exactly 1 s apart, so batching 4 samples shares that cost and needs only one timestamp: about 4.25 B/s (17 B every 4 s). The ground sees data up to 4 s late, which is fine because the rocket acts on alarms itself. More samples per frame would save little more but delay the data and lose more when a frame is dropped.
 
 ## No heap in the MQTT link
-coreMQTT, FreeRTOS's MQTT client, works only from buffers it is given, so `link_mqtt.c` needs no heap, in keeping with NASA rule 3. ESP-IDF's own Wi-Fi and network code still allocates internally, which the rule-3 test leaves out.
+coreMQTT, FreeRTOS's MQTT client, works only from buffers it is given, so `link_mqtt.c` needs no heap, in keeping with NASA rule 3. ESP-IDF's own Wi-Fi, network and transport code (including the host lookup on each reconnect) still allocates internally, which the rule-3 test leaves out.
 
 ## Clean MQTT session
 The bridge already resends every command until it is ACKed, so the broker doesn't need to queue commands for an offline rocket. A persistent session would only pile up stale resends during an outage.

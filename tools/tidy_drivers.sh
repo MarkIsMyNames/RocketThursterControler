@@ -15,13 +15,13 @@ for config in flight bench; do
   grep -vxE -- '-mlongcalls|"?-specs=.*' "build/$config/toolchain/cflags" >"$out/$config.cflags"
 done
 
-# ESP-IDF and vendored coreMQTT headers become system headers; the toolchain's generic xtensa config goes last so the esp32 one wins
+# ESP-IDF and fetched coreMQTT headers become system headers; the toolchain's generic xtensa config goes last so the esp32 one wins
 jq -s --arg tc "$sysroot_include" --arg idf "${IDF_PATH%/}/" --arg out "$PWD/$out" '
   [.[][] | select(.file | test("/components/(drivers|tasks)/|/components/markcom_c/ring_lock_freertos[.]c$|/firmware/main/"))] | unique_by(.file)
   | map(.command |= (split(" ")
       | map(select(test("^-(mlongcalls|fno-shrink-wrap|fno-tree-switch-conversion|fstrict-volatile-bitfields|fno-jump-tables|Wno-old-style-declaration|fno-malloc-dce|fzero-init-padding-bits=all)$") or startswith("-specs=") | not))
       | map(if test("^@\"?.*/build/(flight|bench)/toolchain/cflags\"?$") then "@" + $out + "/" + (capture("/build/(?<c>flight|bench)/").c) + ".cflags" else . end)
-      | map(if startswith("-I" + $idf) or (startswith("-I") and test("/components/coremqtt/")) then "-isystem" + .[2:] else . end)
+      | map(if startswith("-I" + $idf) or (startswith("-I") and test("/coremqtt-src/")) then "-isystem" + .[2:] else . end)
       | .[0] = "clang --target=xtensa-esp-elf -mcpu=esp32 -idirafter " + $tc
       | join(" ")))' build/flight/compile_commands.json build/bench/compile_commands.json >"$out/compile_commands.json"
 

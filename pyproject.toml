@@ -5,3 +5,5 @@ members = ["tools", "bridge", "e2e"]
 [tool.uv]
 # Wait for new releases to settle before resolving them
 exclude-newer = "7 days"
+# SafeLint 2.19 adds the C rules markcom.critical needs
+exclude-newer-package = { safelint = false }

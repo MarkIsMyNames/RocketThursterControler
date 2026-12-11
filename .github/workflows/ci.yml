@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [tools, bridge, e2e]
+        project: [tools, bridge]
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -69,6 +69,17 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build
+      # markcom.critical reads the flight build's compile_commands.json
+      - name: NASA and MISRA rules (e2e)
+        working-directory: e2e
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+          uv run bandit -q -c pyproject.toml -r . -x ./.venv
+          uv run pip-audit
+          uv run pytest -q
       - name: Host Unity tests
         run: |
           cmake -S firmware/test -B build-host
@@ -85,7 +96,7 @@ jobs:
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json -i build-host
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport -I firmware/components/protocol/include firmware/main
       - name: Format check
-        run: find firmware \( -name '*.c' -o -name '*.h' \) -not -path '*/coremqtt/*' -print0 | xargs -0 -r clang-format --dry-run --Werror
+        run: find firmware \( -name '*.c' -o -name '*.h' \) -not -path '*/managed_components/*' -print0 | xargs -0 -r clang-format --dry-run --Werror
 
   security:
     uses: MarkIsMyNames/markcom/.github/workflows/security.yml@1ebd24c592b312b9acef591a935b5cd36f85ed9b

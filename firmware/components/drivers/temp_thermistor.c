@@ -16,13 +16,6 @@ enum { TEMP_SAMPLES = 8, SUPPLY_MV = BOARD_SUPPLY_MV };
 static adc_oneshot_unit_handle_t adc_unit;
 static adc_cali_handle_t adc_cali;
 
-static const thermistor_cfg_t THERMISTOR_CFG = {.mv_min = (float)CONFIG_ROCKET_ADC_MV_MIN,
-                                                .mv_max = (float)CONFIG_ROCKET_ADC_MV_MAX,
-                                                .supply_mv = (float)SUPPLY_MV,
-                                                .fixed_ohm = (float)CONFIG_ROCKET_FIXED_OHM,
-                                                .ntc_ohm = (float)CONFIG_ROCKET_NTC_OHM,
-                                                .beta = (float)CONFIG_ROCKET_NTC_BETA};
-
 _Static_assert(CONFIG_ROCKET_ADC_MV_MAX < SUPPLY_MV, "valid divider range must sit below the supply");
 _Static_assert(CONFIG_ROCKET_ADC_MV_MIN < CONFIG_ROCKET_ADC_MV_MAX, "valid divider range must not be empty");
 
@@ -35,45 +28,45 @@ bool temp_init(void) {
       .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12, .default_vref = 0U};
   CHECK(adc_unit == NULL);
   CHECK(adc_cali == NULL);
-  if (adc_oneshot_new_unit(&unit_cfg, &adc_unit) != ESP_OK) {
-    return false;
-  }
-  if (adc_oneshot_config_channel(adc_unit, ADC_CHANNEL_0, &chan_cfg) != ESP_OK) {
-    return false;
-  }
-  return adc_cali_create_scheme_line_fitting(&cali_cfg, &adc_cali) == ESP_OK;
+  return (adc_oneshot_new_unit(&unit_cfg, &adc_unit) == ESP_OK) &&
+         (adc_oneshot_config_channel(adc_unit, ADC_CHANNEL_0, &chan_cfg) == ESP_OK) &&
+         (adc_cali_create_scheme_line_fitting(&cali_cfg, &adc_cali) == ESP_OK);
 }
 
 static bool read_mean_mv(uint32_t* mv) {
   CHECK(mv != NULL);
-  CHECK(adc_unit != NULL && adc_cali != NULL);
+  CHECK((adc_unit != NULL) && (adc_cali != NULL));
   uint32_t sum = 0U;
-  for (uint32_t i = 0U; i < (uint32_t)TEMP_SAMPLES; i++) {
+  bool read = true;
+  for (uint32_t i = 0U; read && (i < (uint32_t)TEMP_SAMPLES); i++) {
     int sample_mv = 0;
-    if (adc_oneshot_get_calibrated_result(adc_unit, adc_cali, ADC_CHANNEL_0, &sample_mv) != ESP_OK) {
-      return false;
+    read = (adc_oneshot_get_calibrated_result(adc_unit, adc_cali, ADC_CHANNEL_0, &sample_mv) == ESP_OK) &&
+           (sample_mv >= 0);
+    if (read) {
+      sum += (uint32_t)sample_mv;
     }
-    if (sample_mv < 0) {
-      return false;
-    }
-    sum += (uint32_t)sample_mv;
   }
-  *mv = sum / (uint32_t)TEMP_SAMPLES;
-  return true;
+  if (read) {
+    *mv = sum / (uint32_t)TEMP_SAMPLES;
+  }
+  return read;
 }
 
 bool temp_read(int16_t* celsius) {
+  static const thermistor_cfg_t THERMISTOR_CFG = {.mv_min = (float)CONFIG_ROCKET_ADC_MV_MIN,
+                                                  .mv_max = (float)CONFIG_ROCKET_ADC_MV_MAX,
+                                                  .supply_mv = (float)SUPPLY_MV,
+                                                  .fixed_ohm = (float)CONFIG_ROCKET_FIXED_OHM,
+                                                  .ntc_ohm = (float)CONFIG_ROCKET_NTC_OHM,
+                                                  .beta = (float)CONFIG_ROCKET_NTC_BETA};
   CHECK(celsius != NULL);
   CHECK(adc_unit != NULL);
   uint32_t mv = 0U;
   float c = 0.0F;
-  if (!read_mean_mv(&mv)) {
-    return false;
+  const bool read = read_mean_mv(&mv) && thermistor_mv_to_celsius(&THERMISTOR_CFG, mv, &c);
+  if (read) {
+    CHECK((c > (float)INT16_MIN) && (c < (float)INT16_MAX));
+    *celsius = (int16_t)c;
   }
-  if (!thermistor_mv_to_celsius(&THERMISTOR_CFG, mv, &c)) {
-    return false;
-  }
-  CHECK(c > (float)INT16_MIN && c < (float)INT16_MAX);
-  *celsius = (int16_t)c;
-  return true;
+  return read;
 }

@@ -18,6 +18,8 @@ lcov.info
 
 # ===== Build output =====
 build/
+# ESP-IDF component manager downloads (pinned in firmware/dependencies.lock)
+managed_components/
 dist/
 out/
 

@@ -28,32 +28,31 @@ typedef struct {
 
 /* n is 0 or 1: link_logic writes at most one reply */
 static void link_queue_out(link_state_t* s, size_t n) {
-  CHECK(s != NULL && s->frame_q != NULL);
+  CHECK((s != NULL) && (s->frame_q != NULL));
   CHECK(n <= 1U);
-  if (n == 0U) {
-    return;
+  if (n == 1U) {
+    down_frame_t down;
+    const bool encoded = down_frame_encode(&s->out, &down);
+    CHECK(encoded);
+    (void)ring_push(s->frame_q, &down);
   }
-  down_frame_t down;
-  const bool encoded = down_frame_encode(&s->out, &down);
-  CHECK(encoded);
-  (void)ring_push(s->frame_q, &down);
 }
 
 static void link_take_results(link_state_t* s) {
   CHECK(s != NULL);
   CHECK(s->result_q != NULL);
   profile_result_t result;
-  for (uint32_t i = 0U; i < (uint32_t)CONFIG_ROCKET_QUEUE_RESULT && ring_pop(s->result_q, &result); i++) {
+  for (uint32_t i = 0U; (i < (uint32_t)CONFIG_ROCKET_QUEUE_RESULT) && ring_pop(s->result_q, &result); i++) {
     link_queue_out(s, link_logic_on_result(&s->logic, &result, &s->out, 1U));
   }
 }
 
 static void link_run(void* arg) {
+  CHECK(arg != NULL);
   link_state_t* s = (link_state_t*)arg;
-  CHECK(s != NULL);
-  CHECK(s->cmd_q != NULL && s->frame_q != NULL);
+  CHECK((s->cmd_q != NULL) && (s->frame_q != NULL));
   for (;;) {
-    const size_t len = link_recv(s->rx, sizeof s->rx, RECV_TIMEOUT_MS);
+    const size_t len = link_recv(s->rx, sizeof(s->rx), RECV_TIMEOUT_MS);
     alive_set(ALIVE_LINK);
     if (len > 0U) {
       link_queue_out(s, link_logic_on_rx(&s->logic, s->rx, len, s->cmd_q, &s->out, 1U));
@@ -67,8 +66,8 @@ void link_task_create(ring_t* cmd_q, ring_t* result_q, ring_t* frame_q) {
   static link_state_t link_state;
   static StackType_t link_stack[LINK_STACK];
   static StaticTask_t link_tcb;
-  CHECK(cmd_q != NULL && result_q != NULL && frame_q != NULL);
-  CHECK(cmd_q->elem == sizeof(frame_t) && frame_q->elem == sizeof(down_frame_t));
+  CHECK((cmd_q != NULL) && (result_q != NULL) && (frame_q != NULL));
+  CHECK((cmd_q->elem == sizeof(frame_t)) && (frame_q->elem == sizeof(down_frame_t)));
   link_logic_init(&link_state.logic, rtc_state_command_ids());
   link_state.cmd_q = cmd_q;
   link_state.result_q = result_q;
