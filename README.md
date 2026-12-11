@@ -152,7 +152,7 @@ The bridge keeps its command ID counters in `bridge/state.json` (git-ignored). T
 | `uv run bandit -q -c pyproject.toml -r . -x ./.venv` | Python security scan (bandit) |
 | `uv run pip-audit` | Python dependency audit (pip-audit) |
 | `idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build` | Builds the bench configuration with `-Werror` |
-| `uv run --project tools python tools/gen_clangd_db.py` | Writes `build/clangd` (which `.clangd` points editors at) and `build/tidy-drivers` (for esp-clang's clang-tidy on target-only code); needs `build-host` and both firmware builds first |
+| `uv run --project tools python tools/gen_clangd_db.py` | Writes `build/clangd` (which `.clangd` points editors at) and `build/tidy-drivers` (for esp-clang's clang-tidy on target-only code), as set in `tools/clangd_db.json`; needs `build-host`, both firmware builds, `IDF_PATH` and the xtensa gcc on `PATH` |
 | `clang-tidy -p build-host --quiet` | Static analysis of the host-built sources (clang-tidy) |
 | `cppcheck --enable=all --error-exitcode=1 --quiet --project=build-host/compile_commands.json` | Static analysis (cppcheck) |
 | `clang-format --dry-run --Werror` | C format check (clang-format) |
