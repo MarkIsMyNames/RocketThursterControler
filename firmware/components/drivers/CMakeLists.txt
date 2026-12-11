@@ -29,6 +29,6 @@ idf_component_register(
   SRCS ${srcs}
   INCLUDE_DIRS include
   REQUIRES interfaces core protocol
-  PRIV_REQUIRES coremqtt tcp_transport http_parser esp_wifi esp_netif esp_event esp_timer lwip esp_driver_ledc esp_driver_gpio esp_adc nvs_flash esp_hw_support esp_system esp_rom freertos
+  PRIV_REQUIRES coremqtt tcp_transport http_parser espressif__servo esp_wifi esp_netif esp_event esp_timer lwip esp_driver_ledc esp_driver_gpio esp_adc nvs_flash esp_hw_support esp_system esp_rom freertos
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror -pedantic -Wswitch-enum -Werror=unused-result)

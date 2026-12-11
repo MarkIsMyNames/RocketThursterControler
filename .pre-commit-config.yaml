@@ -60,7 +60,7 @@ repos:
         entry: >-
           bash -c 'set -e;
           for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff format --check .); fi; done;
-          find firmware \( -name "*.c" -o -name "*.h" \) -not -path "*/build*" -print0 | xargs -0 -r clang-format --dry-run --Werror'
+          find firmware \( -name "*.c" -o -name "*.h" \) -not -path "*/build*" -not -path "*/managed_components/*" -print0 | xargs -0 -r clang-format --dry-run --Werror'
         language: system
         pass_filenames: false
 
