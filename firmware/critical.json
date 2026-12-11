@@ -145,6 +145,11 @@
       "rule": "misra-c2012-8.7",
       "files": "main/main.c",
       "reason": "ESP-IDF's startup calls app_main by name, so it needs external linkage"
+    },
+    {
+      "rule": "misra-c2012-11.5",
+      "files": "components/drivers/link_mqtt.c",
+      "reason": "coreMQTT's transport callbacks pass the buffer as void *, and esp_transport reads and writes it as char *"
     }
   ]
 }
