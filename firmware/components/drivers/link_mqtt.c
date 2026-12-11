@@ -1,15 +1,16 @@
-#include <fcntl.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <sys/poll.h>
 
 #include "core_mqtt.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "esp_transport.h"
+#include "esp_transport_tcp.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "http_parser.h"
 #include "link.h"
 #include "lwip/inet.h"
 #include "lwip/sockets.h"
@@ -27,15 +28,9 @@ enum {
   SOCKET_TIMEOUT_MS = 50,
   TOPIC_BYTES = 128,
   HOST_BYTES = 16,
-  PORT_MAX = 65535,
-  PORT_DIGITS_MAX = 5,
-  DECIMAL = 10,
   QOS_RECORDS = 4,
   US_PER_MS = 1000,
   POLL_STEPS_MAX = 1000,
-  NO_SOCKET = -1,
-  TRANSPORT_FAILED = -1,
-  ONE_SOCKET = 1,
   PACKET_TYPE_MASK = 0xF0,
   PUBLISH_OVERHEAD_BYTES = 16,
   SUBACK_FAILURE_MIN = 0x80,
@@ -43,15 +38,13 @@ enum {
 };
 
 static const char LINK_MQTT_TAG[] = "link_mqtt";
-static const char BROKER_URI[] = CONFIG_ROCKET_BROKER_URI;
-enum { BROKER_URI_BYTES = sizeof(BROKER_URI) };
 
 _Static_assert((uint32_t)MQTT_BUFFER_BYTES >= ((uint32_t)PROTO_MAX_FRAME + (uint32_t)PUBLISH_OVERHEAD_BYTES),
                "MQTT buffer must hold the largest command");
 
 /* coreMQTT's transport context, defined by the application */
 struct NetworkContext {
-  int sock;
+  esp_transport_handle_t transport;
 };
 
 /* all link state: only the link task calls link_send and link_recv */
@@ -64,7 +57,8 @@ static struct {
   char topic_down[TOPIC_BYTES];
   char topic_up[TOPIC_BYTES];
   char client_id[TOPIC_BYTES];
-  struct sockaddr_in broker;
+  char host[HOST_BYTES];
+  uint16_t port;
   size_t topic_up_len;
   uint8_t rx[PROTO_MAX_RX];
   size_t rx_len;
@@ -86,40 +80,23 @@ static int64_t now_ms(void) {
 static uint32_t mqtt_time_ms(void) {
   const int64_t ms = now_ms();
   CHECK(state.mqtt.getTime != NULL);
-  CHECK(state.net.sock != NO_SOCKET);
+  CHECK(state.net.transport != NULL);
   return (uint32_t)ms;
 }
 
-/* true once the socket is ready for `events` within SOCKET_TIMEOUT_MS */
-static bool socket_ready(int sock, short events) {
-  CHECK(sock >= 0);
-  CHECK((events == POLLIN) || (events == POLLOUT));
-  struct pollfd ready = {.fd = sock, .events = events, .revents = 0};
-  return poll(&ready, ONE_SOCKET, SOCKET_TIMEOUT_MS) == ONE_SOCKET;
-}
-
-/* coreMQTT transport callback (allowlisted): 0 = nothing yet, so no errno test is needed */
+/* coreMQTT transport callback (allowlisted): esp_transport returns 0 on timeout and below 0 on failure,
+ * which is what coreMQTT expects */
 static int32_t transport_read(NetworkContext_t* net, void* buf, size_t len) {
   CHECK((net != NULL) && (buf != NULL));
-  CHECK((net->sock != NO_SOCKET) && (len <= sizeof(state.buffer)));
-  int32_t result = 0;
-  if (socket_ready(net->sock, POLLIN)) {
-    const ssize_t got = recv(net->sock, buf, len, 0);
-    result = (got > 0) ? (int32_t)got : (int32_t)TRANSPORT_FAILED;
-  }
-  return result;
+  CHECK((net->transport != NULL) && (len <= sizeof(state.buffer)));
+  return (int32_t)esp_transport_read(net->transport, (char*)buf, (int)len, SOCKET_TIMEOUT_MS);
 }
 
 /* coreMQTT transport callback (allowlisted) */
 static int32_t transport_send(NetworkContext_t* net, const void* buf, size_t len) {
   CHECK((net != NULL) && (buf != NULL));
-  CHECK((net->sock != NO_SOCKET) && (len <= sizeof(state.buffer)));
-  int32_t result = 0;
-  if (socket_ready(net->sock, POLLOUT)) {
-    const ssize_t sent = send(net->sock, buf, len, 0);
-    result = (sent >= 0) ? (int32_t)sent : (int32_t)TRANSPORT_FAILED;
-  }
-  return result;
+  CHECK((net->transport != NULL) && (len <= sizeof(state.buffer)));
+  return (int32_t)esp_transport_write(net->transport, (const char*)buf, (int)len, SOCKET_TIMEOUT_MS);
 }
 
 /* every code granted (below 0x80) or the subscription failed */
@@ -144,9 +121,9 @@ static void warn_dropped(const MQTTPublishInfo_t* pub) {
   ESP_LOGW(LINK_MQTT_TAG, "dropped publish of %u bytes", (unsigned)pub->payloadLength);
 }
 
-static void warn_disconnected(int sock) {
-  CHECK(sock >= 0);
-  CHECK(sock == state.net.sock);
+static void warn_disconnected(void) {
+  CHECK(state.connected);
+  CHECK(state.net.transport != NULL);
   ESP_LOGW(LINK_MQTT_TAG, "disconnected");
 }
 
@@ -187,58 +164,34 @@ static bool on_mqtt_event(MQTTContext_t* ctx, MQTTPacketInfo_t* packet, MQTTDese
   return true;
 }
 
-/* the port after mqtt://<IPv4>: up to five decimal digits, 1 to 65535 */
-static bool parse_port(const char* text, size_t len, uint16_t* port) {
-  CHECK((text != NULL) && (port != NULL));
-  CHECK(len < sizeof(BROKER_URI));
-  uint32_t value = 0U;
-  bool digits = (len > 0U) && (len <= (size_t)PORT_DIGITS_MAX);
-  for (size_t i = 0U; digits && (i < len) && (i < (size_t)PORT_DIGITS_MAX); i++) {
-    digits = (text[i] >= '0') && (text[i] <= '9');
-    const uint32_t digit = (uint32_t)(uint8_t)text[i] - (uint32_t)(uint8_t)'0';
-    value = (value * (uint32_t)DECIMAL) + digit;
-  }
-  const bool parsed = digits && (value >= 1U) && (value <= (uint32_t)PORT_MAX);
-  if (parsed) {
-    *port = (uint16_t)value;
-  }
-  return parsed;
-}
-
-/* index of the first ':' in text, or len when there is none */
-static size_t colon_at(const char* text, size_t len) {
-  CHECK(text != NULL);
-  CHECK(len < sizeof(BROKER_URI));
-  size_t at = len;
-  for (size_t i = 0U; (at == len) && (i < len) && (i < (size_t)BROKER_URI_BYTES); i++) {
-    if (text[i] == ':') {
-      at = i;
-    }
-  }
-  return at;
-}
-
 /* mqtt://<IPv4>[:port] from Kconfig; an IP literal, so no DNS lookup can block the link task */
 static bool parse_broker_uri(void) {
-  static const char URI_SCHEME[] = "mqtt://";
+  static const char BROKER_URI[] = CONFIG_ROCKET_BROKER_URI;
+  static const char URI_SCHEME[] = "mqtt";
   static const uint16_t DEFAULT_PORT = 1883U;
-  _Static_assert(sizeof(BROKER_URI) > sizeof(URI_SCHEME), "broker_uri needs a host after mqtt://");
-  const size_t scheme_len = sizeof(URI_SCHEME) - 1U;
-  CHECK(state.net.sock == NO_SOCKET);
-  CHECK(sizeof(BROKER_URI) > scheme_len);
-  const char* rest = &BROKER_URI[scheme_len];
-  const size_t rest_len = strnlen(rest, sizeof(BROKER_URI) - scheme_len);
-  const size_t host_len = colon_at(rest, rest_len);
-  uint16_t port = DEFAULT_PORT;
-  char host[HOST_BYTES] = {0};
-  bool parsed = (strncmp(BROKER_URI, URI_SCHEME, scheme_len) == 0) && (host_len > 0U) && (host_len < sizeof(host));
-  if (parsed && (host_len < rest_len)) {
-    parsed = parse_port(&rest[host_len + 1U], rest_len - host_len - 1U, &port);
+  static const uint32_t REQUIRED_FIELDS = (1U << (unsigned)UF_SCHEMA) | (1U << (unsigned)UF_HOST);
+  static const uint32_t ALLOWED_FIELDS = REQUIRED_FIELDS | (1U << (unsigned)UF_PORT);
+  CHECK(state.host[0] == '\0');
+  CHECK(sizeof(BROKER_URI) > 1U);
+  struct http_parser_url url;
+  http_parser_url_init(&url);
+  bool parsed = false;
+  if ((http_parser_parse_url(BROKER_URI, sizeof(BROKER_URI) - 1U, 0, &url) == 0) &&
+      (((uint32_t)url.field_set & REQUIRED_FIELDS) == REQUIRED_FIELDS) &&
+      (((uint32_t)url.field_set & ~ALLOWED_FIELDS) == 0U)) {
+    parsed = (url.field_data[UF_SCHEMA].len == (sizeof(URI_SCHEME) - 1U)) &&
+             (strncmp(&BROKER_URI[url.field_data[UF_SCHEMA].off], URI_SCHEME, sizeof(URI_SCHEME) - 1U) == 0) &&
+             (url.field_data[UF_HOST].len > 0U) && (url.field_data[UF_HOST].len < sizeof(state.host));
   }
+  struct in_addr ipv4;
   if (parsed) {
-    (void)memcpy(host, rest, host_len);
-    state.broker = (struct sockaddr_in){.sin_family = AF_INET, .sin_port = htons(port)};
-    parsed = inet_pton(AF_INET, host, &state.broker.sin_addr) == 1;
+    (void)memcpy(state.host, &BROKER_URI[url.field_data[UF_HOST].off], url.field_data[UF_HOST].len);
+    state.host[url.field_data[UF_HOST].len] = '\0';
+    state.port = DEFAULT_PORT;
+    if (((uint32_t)url.field_set & (1U << (unsigned)UF_PORT)) != 0U) {
+      state.port = url.port;
+    }
+    parsed = (state.port != 0U) && (inet_pton(AF_INET, state.host, &ipv4) == 1);
   }
   return parsed;
 }
@@ -276,51 +229,19 @@ static bool build_names(void) {
          ((state.topic_up_len + (size_t)PROTO_MAX_FRAME + (size_t)PUBLISH_OVERHEAD_BYTES) <= (size_t)MQTT_BUFFER_BYTES);
 }
 
-static void close_socket(void) {
-  CHECK(state.net.sock >= NO_SOCKET);
-  CHECK(!state.connected || (state.net.sock != NO_SOCKET));
-  if (state.net.sock != NO_SOCKET) {
-    warn_disconnected(state.net.sock);
-    (void)close(state.net.sock);
+static void close_transport(void) {
+  CHECK(state.net.transport != NULL);
+  CHECK(state.host[0] != '\0');
+  if (state.connected) {
+    warn_disconnected();
   }
-  state.net.sock = NO_SOCKET;
+  (void)esp_transport_close(state.net.transport);
   state.connected = false;
 }
 
-/* non-blocking connect so a dead broker can't stall the link task past its 1 s alive bit; a connect still in
- * progress fails with a socket error once the socket is writable, so errno isn't needed */
-static bool connect_bounded(void) {
-  CHECK(state.net.sock >= 0);
-  CHECK(state.broker.sin_family == AF_INET);
-  const int flags = fcntl(state.net.sock, F_GETFL, 0);
-  bool connected = (flags >= 0) && (fcntl(state.net.sock, F_SETFL, flags | O_NONBLOCK) == 0);
-  if (connected) {
-    const bool immediate = connect(state.net.sock, (const struct sockaddr*)&state.broker, sizeof(state.broker)) == 0;
-    struct pollfd writable = {.fd = state.net.sock, .events = POLLOUT, .revents = 0};
-    connected = immediate || (poll(&writable, ONE_SOCKET, CONNECT_TIMEOUT_MS) == ONE_SOCKET);
-  }
-  int err = 0;
-  socklen_t err_len = sizeof(err);
-  if (connected) {
-    connected = (getsockopt(state.net.sock, SOL_SOCKET, SO_ERROR, &err, &err_len) == 0) && (err == 0);
-  }
-  return connected && (fcntl(state.net.sock, F_SETFL, flags) == 0);
-}
-
-static bool open_socket(void) {
-  CHECK(state.net.sock == NO_SOCKET);
-  CHECK(state.broker.sin_family == AF_INET);
-  state.net.sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-  const bool opened = (state.net.sock >= 0) && connect_bounded();
-  if (!opened) {
-    close_socket();
-  }
-  return opened;
-}
-
-/* bounded like CONNACK; a refused or missing SUBACK closes the socket so the next attempt reconnects */
+/* bounded like CONNACK; a refused or missing SUBACK closes the connection so the next attempt reconnects */
 static bool await_suback(void) {
-  CHECK(state.net.sock != NO_SOCKET);
+  CHECK(state.connected);
   CHECK(state.suback_pending);
   const int64_t deadline = now_ms() + (int64_t)CONNACK_TIMEOUT_MS;
   bool healthy = true;
@@ -335,7 +256,7 @@ static bool await_suback(void) {
 static bool mqtt_session(void) {
   static const char MQTT_USER[] = CONFIG_ROCKET_MQTT_USER;
   static const char MQTT_PASSWORD[] = CONFIG_ROCKET_MQTT_PASSWORD;
-  CHECK(state.net.sock != NO_SOCKET);
+  CHECK(state.connected);
   CHECK(state.client_id[0] != '\0');
   const MQTTConnectInfo_t info = {.cleanSession = true,
                                   .keepAliveSeconds = KEEPALIVE_S,
@@ -359,20 +280,21 @@ static bool mqtt_session(void) {
 
 static void log_connected(void) {
   CHECK(state.connected);
-  CHECK(state.broker.sin_port != 0U);
-  ESP_LOGI(LINK_MQTT_TAG, "connected to broker port %u", (unsigned)ntohs(state.broker.sin_port));
+  CHECK(state.port != 0U);
+  ESP_LOGI(LINK_MQTT_TAG, "connected to broker port %u", (unsigned)state.port);
 }
 
 /* tries at most once per reconnect interval */
 static bool ensure_connected(void) {
-  CHECK(!state.connected || (state.net.sock != (int)NO_SOCKET));
-  CHECK(state.connected || (state.net.sock == (int)NO_SOCKET));
+  CHECK(state.net.transport != NULL);
+  CHECK(state.port != 0U);
   const int64_t now = now_ms();
   if (!state.connected && ((now - state.last_attempt_ms) >= (int64_t)RECONNECT_MS)) {
     state.last_attempt_ms = now;
-    state.connected = open_socket();
+    /* bounded by CONNECT_TIMEOUT_MS, so a dead broker can't stall the link task past its 1 s alive bit */
+    state.connected = esp_transport_connect(state.net.transport, state.host, (int)state.port, CONNECT_TIMEOUT_MS) == 0;
     if (state.connected && !mqtt_session()) {
-      close_socket();
+      close_transport();
     }
     if (state.connected) {
       log_connected();
@@ -382,14 +304,15 @@ static bool ensure_connected(void) {
 }
 
 bool link_init(void) {
-  state.net.sock = NO_SOCKET;
+  CHECK(state.net.transport == NULL);
   state.last_attempt_ms = -(int64_t)RECONNECT_MS;
   CHECK(!state.connected);
   CHECK(state.rx_len == 0U);
   const TransportInterface_t transport = {
       .recv = transport_read, .send = transport_send, .writev = NULL, .pNetworkContext = &state.net};
   const MQTTFixedBuffer_t buffer = {.pBuffer = state.buffer, .size = sizeof(state.buffer)};
-  const bool ready = parse_broker_uri() && build_names() && wifi_start() &&
+  state.net.transport = esp_transport_tcp_init();
+  const bool ready = (state.net.transport != NULL) && parse_broker_uri() && build_names() && wifi_start() &&
                      (MQTT_Init(&state.mqtt, &transport, mqtt_time_ms, on_mqtt_event, &buffer) == MQTTSuccess);
   return ready && (MQTT_InitStatefulQoS(&state.mqtt, state.outgoing, QOS_RECORDS, state.incoming, QOS_RECORDS, NULL,
                                         0U) == MQTTSuccess);
@@ -407,7 +330,7 @@ bool link_send(const uint8_t* buf, size_t len) {
   if (sent) {
     sent = MQTT_Publish(&state.mqtt, &pub, 0U, NULL) == MQTTSuccess;
     if (!sent) {
-      close_socket();
+      close_transport();
     }
   }
   return sent;
@@ -424,7 +347,7 @@ static void pump_until(int64_t deadline) {
     healthy = (status == MQTTSuccess) || (status == MQTTNeedMoreBytes);
   }
   if (!healthy) {
-    close_socket();
+    close_transport();
   }
 }
 

@@ -105,7 +105,7 @@ Set in `config.json`; the ground cannot override them.
 - Fuel left = tank − ∑(valve position × flow coefficient × cycle time); reported only. Low fuel never stops the engine.
 - Safety and control code and data in IRAM/DRAM, so they don't fault while the cache is off. A flash write still stalls both cores (the flash driver pauses the other core); the only one is FLIGHT, written once at liftoff, so control can stall for that one write.
 - `app_main` starts drivers, queues and the link, then creates the tasks.
-- `link_mqtt.c` uses coreMQTT (FreeRTOS's MQTT client, no heap) with static buffers over a plain TCP socket; only ESP-IDF's own Wi-Fi/lwIP code allocates.
+- `link_mqtt.c` uses coreMQTT (FreeRTOS's MQTT client, no heap) with static buffers over ESP-IDF's `tcp_transport` (plain TCP, connect bounded by a timeout), and parses the broker URI with ESP-IDF's `http_parser`; only ESP-IDF's own Wi-Fi, lwIP and transport code allocates.
 - Interfaces are link-time: a header declares the functions, each implementation is its own `.c` file, and Kconfig picks which one CMake compiles. No function pointers (NASA rule 9) and no `#if`.
 
 | Interface | Functions | Demo implementation | Real deployment |
