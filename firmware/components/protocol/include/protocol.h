@@ -22,7 +22,9 @@ typedef struct {
   uint16_t time_4s;
   bool flight;
   struct {
-    uint8_t thrust, temp_q, fuel;
+    uint8_t thrust;
+    uint8_t temp_q;
+    uint8_t fuel;
     uint8_t flags;
   } s[PROTO_STATS_SAMPLES];
 } stats_t;
@@ -55,7 +57,9 @@ typedef struct {
 
 typedef struct {
   frame_type_t type;
-  union {
+  /* one body per type, only the one for `type` filled: a struct, not a union, so no field is read as
+   * another type */
+  struct {
     stats_t stats;
     profile_ack_t profile_ack;
     reset_ack_t reset_ack;

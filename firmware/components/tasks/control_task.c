@@ -28,7 +28,7 @@ static void control_take_command(control_state_t* q) {
   /* static: a SET_PROFILE frame is too big for the stack */
   static frame_t control_cmd;
   CHECK(q != NULL);
-  CHECK(q->cmd_q != NULL && q->result_q != NULL);
+  CHECK((q->cmd_q != NULL) && (q->result_q != NULL));
   profile_result_t result = {.id = 0U, .accepted = false, .points = 0U};
   if (ring_pop(q->cmd_q, &control_cmd) && control_on_command(&q->control, &control_cmd, &result)) {
     (void)ring_push(q->result_q, &result);
@@ -55,8 +55,8 @@ static void control_cycle(control_state_t* q) {
 }
 
 static void control_run(void* arg) {
+  CHECK(arg != NULL);
   control_state_t* q = (control_state_t*)arg;
-  CHECK(q != NULL);
   CHECK(q->cmd_q != NULL);
   TickType_t wake = xTaskGetTickCount();
   for (;;) {
@@ -69,7 +69,7 @@ TaskHandle_t control_task_create(ring_t* cmd_q, ring_t* result_q, ring_t* status
   static control_state_t control_state;
   static StackType_t control_stack[CONTROL_STACK];
   static StaticTask_t control_tcb;
-  CHECK(cmd_q != NULL && result_q != NULL && status_q != NULL);
+  CHECK((cmd_q != NULL) && (result_q != NULL) && (status_q != NULL));
   CHECK(saved != NULL);
   control_init(&control_state.control, rtc_state_profile(), saved, rtc_state_command_ids());
   control_state.cmd_q = cmd_q;

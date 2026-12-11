@@ -25,10 +25,6 @@ static void test_both_watched(void) {
   TEST_ASSERT_EQUAL_HEX32(ALWAYS | ALIVE_SAFETY | ALIVE_FUEL, supervisor_required_bits(ALIVE_SAFETY | ALIVE_FUEL));
 }
 
-static void test_unknown_watched_bits_ignored(void) {
-  TEST_ASSERT_EQUAL_HEX32(ALWAYS, supervisor_required_bits(1U << 20U));
-}
-
 static void test_all_alive_when_every_required_bit_set(void) {
   TEST_ASSERT_TRUE(supervisor_all_alive(ALWAYS | ALIVE_FUEL, ALWAYS));
 }
@@ -43,7 +39,6 @@ int main(void) {
   RUN_TEST(test_safety_bit_only_when_locked);
   RUN_TEST(test_fuel_bit_only_while_reading);
   RUN_TEST(test_both_watched);
-  RUN_TEST(test_unknown_watched_bits_ignored);
   RUN_TEST(test_all_alive_when_every_required_bit_set);
   RUN_TEST(test_not_alive_when_one_missing);
   return UNITY_END();

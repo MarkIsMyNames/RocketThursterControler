@@ -2,7 +2,6 @@
 #include <stdint.h>
 
 #include "driver/gpio.h"
-#include "esp_attr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "fuel_level.h"
@@ -22,15 +21,16 @@ _Static_assert(GPIO_IS_VALID_GPIO(UMBILICAL_GPIO), "umbilical line must be a GPI
 _Static_assert(GPIO_IS_VALID_GPIO(OVERTEMP_GPIO), "over-temp line must be a GPIO");
 _Static_assert(GPIO_IS_VALID_GPIO(FUEL_GPIO), "fuel level line must be a GPIO");
 
-static void IRAM_ATTR notify_isr(void* arg) {
+/* both ISRs sit in IRAM through linker.lf (isr is noflash) */
+static void notify_isr(void* arg) {
   BaseType_t woken = pdFALSE;
   vTaskNotifyGiveFromISR((TaskHandle_t)arg, &woken);
   portYIELD_FROM_ISR(woken);
 }
 
-static void IRAM_ATTR liftoff_isr(void* arg) {
+static void liftoff_isr(void* arg) {
   /* gpio_intr_disable isn't IRAM-safe, so the ISR itself only ever notifies once */
-  static DRAM_ATTR bool liftoff_fired;
+  static bool liftoff_fired;
   if (!liftoff_fired) {
     liftoff_fired = true;
     notify_isr(arg);
@@ -38,8 +38,8 @@ static void IRAM_ATTR liftoff_isr(void* arg) {
 }
 
 static void isr_add_line(int gpio, gpio_int_type_t edge, gpio_isr_t isr, TaskHandle_t task) {
-  CHECK(GPIO_IS_VALID_GPIO(gpio));
-  CHECK(task != NULL);
+  CHECK(GPIO_IS_VALID_GPIO(gpio) && (task != NULL));
+  CHECK(((edge == GPIO_INTR_NEGEDGE) || (edge == GPIO_INTR_POSEDGE)) && (isr != NULL));
   const gpio_config_t cfg = {.pin_bit_mask = 1ULL << (uint32_t)gpio,
                              .mode = GPIO_MODE_INPUT,
                              .pull_up_en = GPIO_PULLUP_ENABLE,

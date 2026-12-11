@@ -22,8 +22,12 @@ Steps a change needs that the code, README and skills don't teach.
 - A config key also appears in the golden output in `tools/gen_config_test.py`; markcom's own keys (`log_level`) are not passed to Kconfig.
 - Edit the timing figures in the README when a task's period, priority or core changes.
 
-## NASA rule tests
+## NASA and MISRA rules
 
-- A new mutable file-scope variable fails rule 6 until it has an entry, with its reason, in `e2e/allowlists.toml`; prefer a function-scope `static` or a field in the task's state struct.
+- `e2e/critical_test.py` runs markcom.critical over `firmware/critical.json` and reads `build/flight/compile_commands.json`, so build `build/flight` first.
+- A new mutable file-scope variable fails rule 6 until it has an entry in the `globals` allowlist of `firmware/critical.json`; prefer a function-scope `static` or a field in the task's state struct.
+- cppcheck can't parse the ESP-IDF headers, so files that include them carry 17.3 and `misra-config` deviations in `critical.json`; a finding is waived only there, with its reason, never inline.
+- SafeLint can't parse `IRAM_ATTR`, `DRAM_ATTR` or `RTC_NOINIT_ATTR`: put ISR code in RAM through `firmware/linker.lf` and write RTC data as `static __attribute__((section(".rtc_noinit")))`.
+- SafeLint's side-effect rule accepts I/O only in functions whose names say so (`print`, `log`, `read`, `write`, `send`, ...).
 - `CHECK`, the ring, bitpack and crc16 come from markcom-c, pinned once in `firmware/markcom_c.cmake`. `check_failed` is `firmware/components/drivers/check_esp.c` on the rocket and markcom-c's stdio one on the host; both call `check_fail_safe()` (`firmware/components/core/fail_safe.c`), which calls `valve_fail_safe()`, so every valve driver and the fake valve must define it.
 - On the rocket markcom-c is the `markcom_c` IDF component, and the rocket's `ring_lock` lives in it (`ring_lock_freertos.c`): in another archive the linker can't find it after `ring.c` pulls it in.

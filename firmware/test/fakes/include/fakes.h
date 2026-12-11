@@ -39,7 +39,7 @@ void fake_store_preload(const store_data_t* in);
 uint32_t fake_store_save_count(void);
 
 void fake_timing_reset(void);
-uint32_t fake_timing_report_count(void);
+uint32_t fake_timing_print_count(void);
 
 void fake_esp_timer_set_us(int64_t us);
 

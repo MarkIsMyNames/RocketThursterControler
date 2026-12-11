@@ -56,10 +56,7 @@ bool valve_init(void) {
                                          .hpoint = 0};
   CHECK(!atomic_load(&locked));
   CHECK(channel.duty < VALVE_DUTY_FULL);
-  if (ledc_timer_config(&timer) != ESP_OK) {
-    return false;
-  }
-  return ledc_channel_config(&channel) == ESP_OK;
+  return (ledc_timer_config(&timer) == ESP_OK) && (ledc_channel_config(&channel) == ESP_OK);
 }
 
 void valve_set(uint8_t pct) {

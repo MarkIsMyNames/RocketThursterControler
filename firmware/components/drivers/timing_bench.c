@@ -8,7 +8,7 @@
 /* about 40 bytes per task line; room for every task with margin */
 enum { TIMING_BUFFER_BYTES = 2048, TIMING_MAX_TASKS = 32 };
 
-void timing_report(void) {
+void timing_print(void) {
   static char timing_buffer[TIMING_BUFFER_BYTES];
   const UBaseType_t tasks = uxTaskGetNumberOfTasks();
   CHECK(tasks <= TIMING_MAX_TASKS);
