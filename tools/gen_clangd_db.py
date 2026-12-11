@@ -96,19 +96,21 @@ def _first_per_file(entries: list[Entry]) -> list[Entry]:
     return list(reversed(first.values()))
 
 
+def _clang_command(
+    gcc_command: str, compiler: str, cflags_dir: Path, idf: Path, config: ClangdDbConfig
+) -> str:
+    gcc_flags: list[str] = strip_gcc_only(gcc_command.split(FLAG_SEPARATOR)[1:], config)
+    clang_flags: list[str] = [_clang_flag(flag, cflags_dir, idf, config) for flag in gcc_flags]
+    return FLAG_SEPARATOR.join([compiler, *clang_flags])
+
+
 def _target_entries(
     target: list[Entry], compiler: str, cflags_dir: Path, idf: Path, config: ClangdDbConfig
 ) -> list[Entry]:
     return [
         {
             **entry,
-            COMMAND_KEY: FLAG_SEPARATOR.join([
-                compiler,
-                *(
-                    _clang_flag(flag, cflags_dir, idf, config)
-                    for flag in strip_gcc_only(entry[COMMAND_KEY].split(FLAG_SEPARATOR)[1:], config)
-                ),
-            ]),
+            COMMAND_KEY: _clang_command(entry[COMMAND_KEY], compiler, cflags_dir, idf, config),
         }
         for entry in _first_per_file(target)
         if config.target_files.search(entry[FILE_KEY])
