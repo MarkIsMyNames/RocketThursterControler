@@ -2,9 +2,9 @@ from ipaddress import IPv4Address
 from typing import Annotated, Final, Self
 from urllib.parse import SplitResult, urlsplit
 
-from markcom.config import BaseAppConfig, StrictModel
-from markcom.secrets import BaseSecrets
-from pydantic import AfterValidator, Field, SecretStr, model_validator
+from markcom.config import BaseAppConfig, NonEmptyText, StrictModel
+from markcom.secrets import BaseSecrets, NonEmptySecret
+from pydantic import AfterValidator, Field, model_validator
 
 # 4-bit field in every frame
 MAX_PROTOCOL_VERSION: Final[int] = 15
@@ -41,8 +41,6 @@ type Seconds = Annotated[int, Field(ge=1)]
 type Ohms = Annotated[int, Field(ge=1)]
 type PercentPerSecond = Annotated[int, Field(ge=1, le=MAX_PERCENT)]
 type QueueDepth = Annotated[int, Field(ge=1)]
-type Text = Annotated[str, Field(min_length=1)]
-type Secret = Annotated[SecretStr, Field(min_length=1)]
 type ProtocolVersion = Annotated[int, Field(ge=0, le=MAX_PROTOCOL_VERSION)]
 type ProfilePoints = Annotated[int, Field(ge=1, le=MAX_PROFILE_POINTS)]
 type Grams = Annotated[int, Field(ge=1)]
@@ -56,7 +54,7 @@ type BufferBytes = Annotated[int, Field(ge=1)]
 
 class Protocol(StrictModel):
     version: ProtocolVersion
-    lib_path: Text
+    lib_path: NonEmptyText
 
 
 class Temperature(StrictModel):
@@ -129,7 +127,7 @@ class Sensor(StrictModel):
 
 class Mqtt(StrictModel):
     broker_uri: BrokerUri
-    topic_prefix: Text
+    topic_prefix: NonEmptyText
     keepalive_s: Seconds
     reconnect_s: Seconds
     buffer_bytes: BufferBytes
@@ -141,7 +139,7 @@ class Mqtt(StrictModel):
 
 
 class BridgeConfig(StrictModel):
-    state_path: Text
+    state_path: NonEmptyText
 
 
 class RocketConfig(BaseAppConfig):
@@ -158,11 +156,11 @@ class RocketConfig(BaseAppConfig):
 
 
 class BridgeSecrets(BaseSecrets):
-    mqtt_user: Secret
-    mqtt_password: Secret
+    mqtt_user: NonEmptySecret
+    mqtt_password: NonEmptySecret
 
 
 # the rocket also joins Wi-Fi; the bridge doesn't need those credentials
 class RocketSecrets(BridgeSecrets):
-    wifi_ssid: Secret
-    wifi_password: Secret
+    wifi_ssid: NonEmptySecret
+    wifi_password: NonEmptySecret

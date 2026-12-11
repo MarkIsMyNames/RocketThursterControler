@@ -6,8 +6,7 @@ import shutil
 from pathlib import Path
 from typing import ClassVar, Final
 
-from bridge.config import Text
-from markcom.config import BaseAppConfig
+from markcom.config import BaseAppConfig, NonEmptyText
 from markcom.runner import run
 from markcom.secrets import BaseSecrets
 from pydantic import Field
@@ -36,14 +35,14 @@ class ClangdDbConfig(BaseAppConfig):
     firmware_builds: list[Path] = Field(min_length=1)
     editor_dir: Path
     tidy_dir: Path
-    gcc: Text
+    gcc: NonEmptyText
     picolibc_include: Path
-    editor_compiler: Text
+    editor_compiler: NonEmptyText
     # the toolchain's generic xtensa config goes last, so the esp32 one wins
-    tidy_compiler: Text
+    tidy_compiler: NonEmptyText
     target_files: re.Pattern[str]
-    system_header_dirs: list[Text]
-    gcc_only_flags: frozenset[Text]
+    system_header_dirs: list[NonEmptyText]
+    gcc_only_flags: frozenset[NonEmptyText]
 
 
 class ToolchainEnv(BaseSecrets):
