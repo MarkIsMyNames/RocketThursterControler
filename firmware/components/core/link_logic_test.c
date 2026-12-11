@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "crc16.h"
 #include "fakes.h"
 #include "protocol.h"
 #include "ring.h"
@@ -43,8 +44,8 @@ enum {
 
 static link_logic_t logic;
 static command_ids_t ids;
-static frame_t cmd_storage[CMD_DEPTH];
-static down_frame_t frame_storage[FRAME_DEPTH];
+static uint8_t cmd_storage[CMD_DEPTH * sizeof(frame_t)];
+static uint8_t frame_storage[FRAME_DEPTH * sizeof(down_frame_t)];
 static ring_t cmd_q;
 static ring_t frame_q;
 static frame_t out[OUT_CAP];
@@ -56,8 +57,8 @@ void setUp(void) {
                         .last_reset_id = SAVED_RESET_ID,
                         .has_reset_id = true};
   link_logic_init(&logic, &ids);
-  ring_init(&cmd_q, cmd_storage, sizeof(frame_t), CMD_DEPTH);
-  ring_init(&frame_q, frame_storage, sizeof(down_frame_t), FRAME_DEPTH);
+  ring_init(&cmd_q, cmd_storage, sizeof(frame_t), CMD_DEPTH, RING_FULL_REJECT);
+  ring_init(&frame_q, frame_storage, sizeof(down_frame_t), FRAME_DEPTH, RING_FULL_DROP_OLDEST);
   (void)memset(out, 0, sizeof out);
 }
 void tearDown(void) {}
@@ -89,7 +90,7 @@ static size_t rx_profile(uint16_t id) {
 static void fill_cmd_q(void) {
   const frame_t filler = {.type = FRAME_RESET, .body.reset.id = 0U};
   for (size_t i = 0U; i < CMD_DEPTH; i++) {
-    TEST_ASSERT_TRUE(ring_push_reject(&cmd_q, &filler));
+    TEST_ASSERT_EQUAL_INT(RING_PUSHED, ring_push(&cmd_q, &filler));
   }
 }
 
@@ -333,7 +334,7 @@ static void push_stats(uint16_t time_4s) {
   f.body.stats.time_4s = time_4s;
   down_frame_t d;
   TEST_ASSERT_TRUE(down_frame_encode(&f, &d));
-  (void)ring_push_drop_oldest(&frame_q, &d);
+  (void)ring_push(&frame_q, &d);
 }
 
 static uint16_t sent_time(uint32_t n) {

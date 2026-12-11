@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "crc16.h"
 #include "protocol.h"
 #include "unity.h"
 

@@ -2,12 +2,12 @@
 #include <stdint.h>
 
 #include "alive_bits.h"
-#include "check.h"
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "freertos/task.h"
 #include "rocket_tasks.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 #include "supervisor_mask.h"
 

@@ -27,7 +27,7 @@ package = false
 [tool.uv.sources]
 rocket-bridge = { workspace = true }
 # Shared start-up library from the markcom repo; bump the tag to upgrade.
-markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.7.0" }
+markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.10.0" }
 
 # ---------- Tests: next to the code, named *_test.py ----------
 [tool.pytest.ini_options]

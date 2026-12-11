@@ -2,8 +2,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "link.h"
+#include "safe_assert.h"
 
 /* real-deployment radio link: placeholder only, never built (Kconfig ROCKET_LINK_RADIO has no CMake source) */
 bool link_send(const uint8_t* buf, size_t len) {

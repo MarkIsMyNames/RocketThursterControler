@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "driver/gpio.h"
 #include "esp_attr.h"
 #include "freertos/FreeRTOS.h"
@@ -9,6 +8,7 @@
 #include "fuel_level.h"
 #include "pins.h"
 #include "rocket_tasks.h"
+#include "safe_assert.h"
 
 enum {
   UMBILICAL_GPIO = PIN_UMBILICAL,

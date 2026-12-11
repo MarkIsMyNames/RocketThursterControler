@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 
-#include "check.h"
+#include "safe_assert.h"
 
 enum { MS_PER_S = 1000 };
 

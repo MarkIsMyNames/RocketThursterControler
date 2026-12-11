@@ -33,7 +33,8 @@ assertion_exempt = [
   { name = "check_failed", reason = "CHECK's own failure handler; a CHECK inside would recurse" },
   { name = "notify_isr", reason = "IRAM ISR; check_failed lives in flash, unsafe while the cache is off" },
   { name = "liftoff_isr", reason = "IRAM ISR; check_failed lives in flash, unsafe while the cache is off" },
-  { name = "valve_fail_safe", reason = "called from check_failed; a CHECK inside would recurse" },
+  { name = "check_fail_safe", reason = "called from check_failed; a CHECK inside would recurse" },
+  { name = "valve_fail_safe", reason = "called from check_fail_safe; a CHECK inside would recurse" },
   { name = "valve_is_locked", reason = "one atomic load with no parameter or derived result to check" },
 ]
 

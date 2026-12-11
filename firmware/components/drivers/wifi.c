@@ -4,11 +4,11 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "check.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 
 static const char TAG[] = "wifi";

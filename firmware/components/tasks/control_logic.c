@@ -3,8 +3,8 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "check.h"
 #include "mission_clock.h"
+#include "safe_assert.h"
 #include "temp_source.h"
 #include "thrust.h"
 #include "valve.h"

@@ -75,7 +75,6 @@ typedef enum {
   PROTO_ERR_BUFFER
 } proto_status_t;
 
-uint16_t crc16_ccitt_false(const uint8_t* data, size_t len);
 proto_status_t frame_encode(const frame_t* in, uint8_t* out, size_t cap, size_t* len);
 proto_status_t frame_decode(const uint8_t* in, size_t len, frame_t* out);
 

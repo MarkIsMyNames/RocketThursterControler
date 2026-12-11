@@ -1,8 +1,9 @@
 #include <string.h>
 
 #include "bitpack.h"
-#include "check.h"
+#include "crc16.h"
 #include "protocol.h"
+#include "safe_assert.h"
 
 enum {
   NIBBLE_BITS = 4,

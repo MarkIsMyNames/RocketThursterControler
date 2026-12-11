@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "check.h"
 #include "fuel_level.h"
 #include "link.h"
 #include "link_logic.h"
@@ -9,6 +8,7 @@
 #include "ring.h"
 #include "rocket_tasks.h"
 #include "rtc_state.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 #include "status.h"
 #include "store.h"
@@ -38,16 +38,16 @@ static void start_drivers(void) {
 }
 
 static void start_queues(ring_t* status_q, ring_t* frame_q, ring_t* cmd_q, ring_t* result_q) {
-  static profile_result_t result_storage[RESULT_DEPTH];
-  static frame_t cmd_storage[COMMAND_DEPTH];
-  static down_frame_t frame_storage[FRAME_DEPTH];
-  static status_summary_t status_storage[STATUS_DEPTH];
+  static uint8_t result_storage[RESULT_DEPTH * sizeof(profile_result_t)];
+  static uint8_t cmd_storage[COMMAND_DEPTH * sizeof(frame_t)];
+  static uint8_t frame_storage[FRAME_DEPTH * sizeof(down_frame_t)];
+  static uint8_t status_storage[STATUS_DEPTH * sizeof(status_summary_t)];
   CHECK(status_q != NULL && frame_q != NULL);
   CHECK(cmd_q != NULL && result_q != NULL);
-  ring_init(status_q, status_storage, sizeof status_storage[0], STATUS_DEPTH);
-  ring_init(frame_q, frame_storage, sizeof frame_storage[0], FRAME_DEPTH);
-  ring_init(cmd_q, cmd_storage, sizeof cmd_storage[0], COMMAND_DEPTH);
-  ring_init(result_q, result_storage, sizeof result_storage[0], RESULT_DEPTH);
+  ring_init(status_q, status_storage, sizeof(status_summary_t), STATUS_DEPTH, RING_FULL_DROP_OLDEST);
+  ring_init(frame_q, frame_storage, sizeof(down_frame_t), FRAME_DEPTH, RING_FULL_DROP_OLDEST);
+  ring_init(cmd_q, cmd_storage, sizeof(frame_t), COMMAND_DEPTH, RING_FULL_REJECT);
+  ring_init(result_q, result_storage, sizeof(profile_result_t), RESULT_DEPTH, RING_FULL_DROP_OLDEST);
 }
 
 /* drivers, queues, then the link (Wi-Fi needs NVS from store_init), then tasks; ISRs last */

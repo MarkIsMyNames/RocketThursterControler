@@ -3,7 +3,6 @@
 #include <stdint.h>
 
 #include "alive_bits.h"
-#include "check.h"
 #include "control_logic.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -11,6 +10,7 @@
 #include "ring.h"
 #include "rocket_tasks.h"
 #include "rtc_state.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 #include "status.h"
 
@@ -31,7 +31,7 @@ static void control_take_command(control_state_t* q) {
   CHECK(q->cmd_q != NULL && q->result_q != NULL);
   profile_result_t result = {.id = 0U, .accepted = false, .points = 0U};
   if (ring_pop(q->cmd_q, &control_cmd) && control_on_command(&q->control, &control_cmd, &result)) {
-    (void)ring_push_drop_oldest(q->result_q, &result);
+    (void)ring_push(q->result_q, &result);
   }
 }
 
@@ -48,7 +48,7 @@ static void control_cycle(control_state_t* q) {
   }
   status_summary_t summary;
   if (control_step(&q->control, line_clear, &summary)) {
-    (void)ring_push_drop_oldest(q->status_q, &summary);
+    (void)ring_push(q->status_q, &summary);
     alive_set(ALIVE_CONTROL);
   }
   rtc_state_save();

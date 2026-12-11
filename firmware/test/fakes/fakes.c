@@ -1,6 +1,6 @@
 #include "fakes.h"
 
-#include "check.h"
+#include "safe_assert.h"
 
 void fakes_reset(void) {
   fake_link_reset();

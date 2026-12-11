@@ -1,9 +1,9 @@
 #include <stdbool.h>
 
-#include "check.h"
 #include "driver/gpio.h"
 #include "fuel_level.h"
 #include "pins.h"
+#include "safe_assert.h"
 
 enum { FUEL_LEVEL_GPIO = PIN_FUEL_LEVEL, LEVEL_LOW = 0, LEVEL_HIGH = 1 };
 

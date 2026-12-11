@@ -2,8 +2,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "fakes.h"
+#include "safe_assert.h"
 #include "temp_source.h"
 
 enum { FAKE_TEMP_BOOT_C = 20, FAKE_TEMP_MIN_C = -273, FAKE_TEMP_MAX_C = 2000 };

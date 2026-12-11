@@ -15,8 +15,6 @@ entries:
   thrust (noflash)
   profile (noflash)
   fuel (noflash)
-  ring (noflash)
-  ring_lock_freertos (noflash)
   mission_clock (noflash)
 
 [mapping:drivers_control]
@@ -24,3 +22,9 @@ archive: libdrivers.a
 entries:
   valve_sg90 (noflash)
   rtc_state (noflash)
+
+[mapping:markcom_c_control]
+archive: libmarkcom_c.a
+entries:
+  ring (noflash)
+  ring_lock_freertos (noflash)

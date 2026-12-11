@@ -29,7 +29,7 @@ dev = [
 
 [tool.uv.sources]
 # Shared start-up library from the markcom repo; bump the tag to upgrade.
-markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.7.0" }
+markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.10.0" }
 
 [build-system]
 requires = ["hatchling"]

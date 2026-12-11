@@ -3,7 +3,6 @@
 #include <stdint.h>
 
 #include "alive_bits.h"
-#include "check.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "link.h"
@@ -12,6 +11,7 @@
 #include "ring.h"
 #include "rocket_tasks.h"
 #include "rtc_state.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 
 /* recv timeout well under 1 s, so the alive bit is set every loop */
@@ -36,7 +36,7 @@ static void link_queue_out(link_state_t* s, size_t n) {
   down_frame_t down;
   const bool encoded = down_frame_encode(&s->out, &down);
   CHECK(encoded);
-  (void)ring_push_drop_oldest(s->frame_q, &down);
+  (void)ring_push(s->frame_q, &down);
 }
 
 static void link_take_results(link_state_t* s) {

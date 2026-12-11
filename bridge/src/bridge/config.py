@@ -95,15 +95,6 @@ class RocketConfig(BaseAppConfig):
         if not self.supervisor_wait_ms < self.watchdog_timeout_ms:
             message = "need supervisor_wait_ms < watchdog_timeout_ms"
             raise ValueError(message)
-        queues: tuple[int, ...] = (
-            self.queue_status,
-            self.queue_frame,
-            self.queue_command,
-            self.queue_result,
-        )
-        if any(depth & (depth - 1) for depth in queues):
-            message = "queue depths must be powers of two"
-            raise ValueError(message)
         return self
 
     def broker_address(self) -> tuple[str, int]:

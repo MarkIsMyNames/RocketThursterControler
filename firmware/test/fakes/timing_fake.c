@@ -1,7 +1,7 @@
 #include <stdint.h>
 
-#include "check.h"
 #include "fakes.h"
+#include "safe_assert.h"
 #include "timing.h"
 
 static uint32_t report_count;

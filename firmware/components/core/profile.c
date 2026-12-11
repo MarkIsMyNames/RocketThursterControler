@@ -2,7 +2,7 @@
 
 #include <stddef.h>
 
-#include "check.h"
+#include "safe_assert.h"
 #include "thrust.h"
 
 /* size in the version, so a changed profile_t reads as a new layout */

@@ -3,9 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "check.h"
 #include "fakes.h"
 #include "link.h"
+#include "safe_assert.h"
 
 enum { FAKE_LINK_BYTES = 512 };
 

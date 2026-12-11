@@ -1,9 +1,9 @@
 #include <stdint.h>
 
-#include "check.h"
 #include "esp_attr.h"
 #include "freertos/FreeRTOS.h"
 #include "ring_lock.h"
+#include "safe_assert.h"
 
 /* spinlock: tasks on both cores share rings; held only for one memcpy */
 static DRAM_ATTR portMUX_TYPE ring_mux = portMUX_INITIALIZER_UNLOCKED;

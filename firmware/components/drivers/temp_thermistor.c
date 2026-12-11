@@ -2,11 +2,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "check.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "pins.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 #include "temp_source.h"
 #include "thermistor.h"

@@ -2,10 +2,10 @@
 #include <stdint.h>
 
 #include "alive_bits.h"
-#include "check.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "rocket_tasks.h"
+#include "safe_assert.h"
 #include "safety_recheck.h"
 #include "sdkconfig.h"
 #include "stats_events.h"

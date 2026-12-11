@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "check.h"
+#include "safe_assert.h"
 
 bool safety_recheck_due(uint32_t locked_s, uint32_t recheck_s) {
   CHECK(recheck_s > 0U);

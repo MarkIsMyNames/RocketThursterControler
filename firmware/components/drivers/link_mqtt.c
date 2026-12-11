@@ -8,7 +8,6 @@
 #include <string.h>
 #include <sys/poll.h>
 
-#include "check.h"
 #include "core_mqtt.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -18,6 +17,7 @@
 #include "lwip/inet.h"
 #include "lwip/sockets.h"
 #include "protocol.h"
+#include "safe_assert.h"
 #include "sdkconfig.h"
 #include "wifi.h"
 
