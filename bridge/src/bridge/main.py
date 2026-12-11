@@ -78,13 +78,13 @@ async def run_bridge(
         group.create_task(bridge.pump_commands())
 
 
-def start(cfg: RocketConfig, secrets: BridgeSecrets) -> None:
+def start(config: RocketConfig, secrets: BridgeSecrets) -> None:
     asyncio.run(
         run_bridge(
-            cfg,
-            aiomqtt_connect(cfg, secrets),
+            config,
+            aiomqtt_connect(config, secrets),
             ProtocolLib(),
-            IdState(Path(cfg.bridge.state_path)),
+            IdState(Path(config.bridge.state_path)),
             SystemClock(),
         )
     )
