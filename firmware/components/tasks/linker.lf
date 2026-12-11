@@ -28,3 +28,8 @@ archive: libmarkcom_c.a
 entries:
   ring (noflash)
   ring_lock_freertos (noflash)
+
+[mapping:servo_control]
+archive: libespressif__servo.a
+entries:
+  iot_servo (noflash)

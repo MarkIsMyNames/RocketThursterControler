@@ -54,6 +54,7 @@
       "temp_thermistor.c:adc_cali",
       "valve_sg90.c:valve_mux",
       "valve_sg90.c:locked",
+      "valve_sg90.c:valve",
       "supervisor_task.c:alive_group",
       "supervisor_task.c:watched",
       "ring_lock_freertos.c:ring_mux",
