@@ -17,8 +17,9 @@ enum {
   /* the command ID size takes the low 8 bits, the profile size the next 16, the tag the top 8 */
   IDS_SIZE_SCALE = 256,
   PROFILE_SIZE_SCALE = 65536,
-  RTC_CLOCK_LAYOUT_VERSION = (RTC_LAYOUT_TAG * IDS_SIZE_SCALE * PROFILE_SIZE_SCALE) +
-      ((int)sizeof(profile_t) * IDS_SIZE_SCALE) + (int)sizeof(command_ids_t),
+  RTC_TAG_PART = RTC_LAYOUT_TAG * IDS_SIZE_SCALE * PROFILE_SIZE_SCALE,
+  RTC_PROFILE_PART = (int)sizeof(profile_t) * IDS_SIZE_SCALE,
+  RTC_CLOCK_LAYOUT_VERSION = RTC_TAG_PART + RTC_PROFILE_PART + (int)sizeof(command_ids_t),
   US_PER_DS = 100000,
   RESET_REASON_MAX = 15
 };
