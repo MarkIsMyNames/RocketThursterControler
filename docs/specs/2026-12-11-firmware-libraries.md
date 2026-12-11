@@ -10,7 +10,6 @@ Cut the rocket firmware's own code wherever a maintained library does the same j
 - `valve_sg90.c` drives the SG90 through the Espressif `servo` component (`iot_servo_init`, `iot_servo_write_angle`) instead of its own LEDC set-up and pulse-width maths. The valve lock, the critical section and `valve_fail_safe()` stay in `valve_sg90.c`. `iot_servo` is mapped `noflash` in `firmware/components/tasks/linker.lf`, as `valve_sg90` is, so the valve still moves while a flash write has the cache off; its float maths runs on the FPU, and its division helper is in ROM.
 - `firmware/components/coremqtt` stops being vendored: a `coremqtt.cmake` beside `markcom_c.cmake` fetches coreMQTT v5.0.2 at its pinned tag and SHA-256, and the `coremqtt` IDF component wraps the fetched sources as `markcom_c` does.
 - The bridge's `mqtt_link.py` replaces `PahoMqttClient` and its thread-to-asyncio queues with `aiomqtt`. `MqttRocketLink` keeps its interface (`send`, `receive`, `receive_commands`, `publish_json`); its own loop reconnects every `mqtt_reconnect_s` and resubscribes, since aiomqtt does not reconnect itself. Publishing while disconnected is still skipped with a warning. Bridge tests keep injecting a fake client.
-- `tools/tidy_drivers.sh` is replaced by ESP-IDF's `idf.py clang-check` (the `pyclang` plugin), if it can lint the drivers, tasks and `main` of both the flight and bench configurations; otherwise the script stays and this spec records why.
 - Any further cut found while doing the above goes into this spec as a question first, not straight into the code.
 
 ## Non-goals
@@ -18,6 +17,7 @@ Cut the rocket firmware's own code wherever a maintained library does the same j
 - esp-mqtt: it runs its own task and allocates its outbox while running, which breaks rule 3 and the timing analysis.
 - Replacing the frame format (`protocol/frame.c`) with protobuf or similar: it changes the wire format and the bridge.
 - `ntc_driver` for the thermistor: with the NTC to ground it divides by `vdd_mv - V` in unsigned maths, so an open wire reads −30 °C or −273 °C with `ESP_OK`, or panics on a divide by zero at exactly `vdd_mv`. Rewiring the NTC to 3.3 V avoids the crash, but a reading above `vdd_mv` still wraps to a cold value. The current code already uses `esp_adc` for the ADC read and calibration, rejects an open or shorted wire by its mV window before any maths, and keeps the conversion host-tested, so it stays.
+- `idf.py clang-check` in place of `tools/tidy_drivers.sh`: it needs a third build with `IDF_TOOLCHAIN=clang`, and that build fails under `-pedantic` on FreeRTOS's `portYIELD_FROM_ISR` (a GNU statement expression) in `isr.c`, so it would add a build and compiler flags rather than remove the script's 28 lines. The script stays.
 - The GPIO glitch filter for the fuel switch: the ESP32 (classic) has none, so `fuel_debounce.c` stays.
 
 ## Constraints
@@ -38,7 +38,6 @@ Each driver keeps its public interface (`link.h`, `valve.h`, `temp.h`), so no ta
 2. `valve_sg90.c` on `servo`.
 3. coreMQTT fetched instead of vendored.
 4. The bridge on `aiomqtt`.
-5. `idf.py clang-check` in place of `tools/tidy_drivers.sh`.
 
 ```mermaid
 flowchart LR
