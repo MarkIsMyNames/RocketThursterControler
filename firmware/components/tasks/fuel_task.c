@@ -29,26 +29,34 @@ static bool fuel_read_once(fuel_debounce_t* d, TaskHandle_t stats) {
   vTaskDelay(pdMS_TO_TICKS(CONFIG_ROCKET_LOW_FUEL_READ_PERIOD_MS));
   alive_set(ALIVE_FUEL);
   const fuel_action_t action = fuel_debounce_step(d, fuel_level_is_low());
+  bool reading = true;
   switch (action) {
     case FUEL_ACTION_NONE:
-      return true;
+      break;
     case FUEL_ACTION_LOW_CONFIRMED:
       (void)xTaskNotify(stats, STATS_EVENT_FUEL_LOW, eSetBits);
-      return true;
+      break;
     case FUEL_ACTION_CLEARED:
       (void)xTaskNotify(stats, STATS_EVENT_FUEL_CLEARED, eSetBits);
+      reading = false;
       break;
     case FUEL_ACTION_REARM:
+      reading = false;
+      break;
+    default:
+      CHECK(false);
       break;
   }
-  alive_unwatch(ALIVE_FUEL);
-  isr_fuel_rearm();
-  return false;
+  if (!reading) {
+    alive_unwatch(ALIVE_FUEL);
+    isr_fuel_rearm();
+  }
+  return reading;
 }
 
 static void fuel_run(void* arg) {
+  CHECK(arg != NULL);
   TaskHandle_t stats = (TaskHandle_t)arg;
-  CHECK(stats != NULL);
   fuel_debounce_t debounce = {0};
   bool reading = false;
   for (;;) {

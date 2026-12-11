@@ -9,7 +9,7 @@
 
 enum {
   DS_PER_S = 10,
-  DS_PER_FRAME = DS_PER_S * PROTO_STATS_SAMPLES,
+  DS_PER_FRAME = (uint32_t)DS_PER_S * (uint32_t)PROTO_STATS_SAMPLES,
   FRAME_TIME_WRAP = 2048,
   FLAG_MASK = 7,
   LAST_SLOT = PROTO_STATS_SAMPLES - 1
@@ -17,7 +17,7 @@ enum {
 
 void stats_builder_init(stats_builder_t* b) {
   CHECK(b != NULL);
-  (void)memset(b, 0, sizeof *b);
+  (void)memset(b, 0, sizeof(*b));
   CHECK(b->samples == 0U);
 }
 
@@ -39,12 +39,15 @@ uint8_t stats_flags(bool low_fuel, const status_summary_t* s) {
 
 bool stats_builder_add(stats_builder_t* b, uint32_t mission_ds, const status_summary_t* s, uint8_t flags, bool flight,
                        frame_t* out) {
-  CHECK(b != NULL && s != NULL && out != NULL);
-  CHECK(flags <= (uint8_t)FLAG_MASK && s->thrust <= THRUST_PCT_MAX && s->fuel_pct7 <= THRUST_PCT_MAX);
+  CHECK((b != NULL) && (s != NULL) && (out != NULL));
+  CHECK((flags <= (uint8_t)FLAG_MASK) && (s->thrust <= THRUST_PCT_MAX) && (s->fuel_pct7 <= THRUST_PCT_MAX));
+  /* every mission time and either phase is valid */
+  (void)mission_ds;
+  (void)flight;
   const uint32_t slot = b->samples % PROTO_STATS_SAMPLES;
   b->samples = slot + 1U;
   if (slot == 0U) {
-    (void)memset(&b->frame, 0, sizeof b->frame);
+    (void)memset(&b->frame, 0, sizeof(b->frame));
     b->frame.time_4s = (uint16_t)((mission_ds / DS_PER_FRAME) % FRAME_TIME_WRAP);
   }
   b->frame.s[slot].thrust = s->thrust;
@@ -52,11 +55,11 @@ bool stats_builder_add(stats_builder_t* b, uint32_t mission_ds, const status_sum
   b->frame.s[slot].fuel = s->fuel_pct7;
   b->frame.s[slot].flags = flags;
   b->frame.flight = flight;
-  if (slot != (uint32_t)LAST_SLOT) {
-    return false;
+  const bool complete = slot == (uint32_t)LAST_SLOT;
+  if (complete) {
+    out->type = FRAME_STATS;
+    out->body.stats = b->frame;
+    CHECK(b->samples == PROTO_STATS_SAMPLES);
   }
-  out->type = FRAME_STATS;
-  out->body.stats = b->frame;
-  CHECK(b->samples == PROTO_STATS_SAMPLES);
-  return true;
+  return complete;
 }

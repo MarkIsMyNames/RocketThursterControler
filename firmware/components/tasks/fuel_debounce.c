@@ -21,15 +21,17 @@ fuel_action_t fuel_debounce_step(fuel_debounce_t* d, bool reading_low) {
   if (reading_low) {
     reading = FUEL_STATE_LOW;
   }
+  fuel_action_t action = FUEL_ACTION_NONE;
   if (reading == d->state) {
     d->run = 0U;
-    return (d->state == FUEL_STATE_LOW) ? FUEL_ACTION_NONE : FUEL_ACTION_REARM;
+    action = (d->state == FUEL_STATE_LOW) ? FUEL_ACTION_NONE : FUEL_ACTION_REARM;
+  } else {
+    d->run++;
+    if (d->run >= d->confirm_count) {
+      d->run = 0U;
+      d->state = reading;
+      action = (reading == FUEL_STATE_LOW) ? FUEL_ACTION_LOW_CONFIRMED : FUEL_ACTION_CLEARED;
+    }
   }
-  d->run++;
-  if (d->run < d->confirm_count) {
-    return FUEL_ACTION_NONE;
-  }
-  d->run = 0U;
-  d->state = reading;
-  return (reading == FUEL_STATE_LOW) ? FUEL_ACTION_LOW_CONFIRMED : FUEL_ACTION_CLEARED;
+  return action;
 }

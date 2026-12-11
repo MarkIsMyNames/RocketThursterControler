@@ -1,6 +1,6 @@
 # Rocket engine fuel and temperature monitor
 
-Firmware for a Firebeetle-ESP32 that measures engine temperature and fuel, drives the fuel valve and protects the engine on its own (CS4447 project). The rocket exchanges compact binary frames with the ground over MQTT; a headless Python bridge turns them into JSON for Grafana and turns JSON commands back into frames. The rocket firmware follows NASA/JPL "Power of 10".
+Firmware for a Firebeetle-ESP32 that measures engine temperature and fuel, drives the fuel valve and protects the engine on its own (CS4447 project). The rocket exchanges compact binary frames with the ground over MQTT; a headless Python bridge turns them into JSON for Grafana and turns JSON commands back into frames. The rocket firmware follows NASA/JPL "Power of 10" and MISRA C:2012, checked by markcom.critical.
 
 ## Requirements
 
@@ -142,6 +142,7 @@ The bridge keeps its command ID counters in `bridge/state.json` (git-ignored). T
 | `ctest --test-dir build-host --output-on-failure` | Runs the firmware unit tests on the host (Unity) |
 | `gcovr --root firmware --object-directory build-host --filter 'firmware/components/(core\|protocol\|tasks)/' --exclude '.*_test\.c$' --fail-under-line 85` | Firmware coverage gate, 85% (gcovr) |
 | `uv run pytest -q` | Python unit tests with the 85% coverage gate, run in `tools` and in `bridge` (pytest) |
+| `uv run pytest -q` in `e2e` | NASA Power of 10 and MISRA C checks over the firmware (markcom.critical, after the flight build) |
 | `uv run ruff check .` | Python lint (ruff), run in `tools` and in `bridge` |
 | `uv run ruff format --check .` | Python format check (ruff) |
 | `uv run mypy` | Strict Python type check (mypy) |

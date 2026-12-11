@@ -44,7 +44,7 @@ static void stats_timer_fired(TimerHandle_t timer) {
 }
 
 static void stats_send(stats_state_t* s, const frame_t* f) {
-  CHECK(s != NULL && f != NULL);
+  CHECK((s != NULL) && (f != NULL));
   CHECK(s->frame_q != NULL);
   down_frame_t down;
   const bool encoded = down_frame_encode(f, &down);
@@ -65,7 +65,7 @@ static void stats_sample(stats_state_t* s) {
   const uint8_t flags = stats_flags(s->low_fuel, &s->latest);
   if (stats_builder_add(&s->builder, mission_clock_now_ds(), &s->latest, flags, s->latest.flight, &frame)) {
     stats_send(s, &frame);
-    timing_report();
+    timing_print();
   }
   if (s->latest.flight && !s->flight_saved) {
     s->flight_saved = store_set_flight();
@@ -73,8 +73,8 @@ static void stats_sample(stats_state_t* s) {
 }
 
 static void stats_run(void* arg) {
+  CHECK(arg != NULL);
   stats_state_t* s = (stats_state_t*)arg;
-  CHECK(s != NULL);
   CHECK(s->frame_q != NULL);
   const frame_t diag = {.type = FRAME_DIAG, .body.diag.reason = (uint8_t)esp_reset_reason()};
   stats_send(s, &diag);
@@ -99,8 +99,10 @@ TaskHandle_t stats_task_create(ring_t* status_q, ring_t* frame_q, bool flight) {
   static StaticTimer_t stats_timer_storage;
   static StackType_t stats_stack[STATS_STACK];
   static StaticTask_t stats_tcb;
-  CHECK(status_q != NULL && frame_q != NULL);
+  CHECK((status_q != NULL) && (frame_q != NULL));
   CHECK(frame_q->elem == sizeof(down_frame_t));
+  /* either phase is valid */
+  (void)flight;
   stats_builder_init(&stats.builder);
   stats.status_q = status_q;
   stats.frame_q = frame_q;

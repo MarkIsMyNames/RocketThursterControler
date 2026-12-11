@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [tools, bridge, e2e]
+        project: [tools, bridge]
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -69,6 +69,17 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build
+      # markcom.critical reads the flight build's compile_commands.json
+      - name: NASA and MISRA rules (e2e)
+        working-directory: e2e
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+          uv run bandit -q -c pyproject.toml -r . -x ./.venv
+          uv run pip-audit
+          uv run pytest -q
       - name: Host Unity tests
         run: |
           cmake -S firmware/test -B build-host

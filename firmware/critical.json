@@ -1,0 +1,151 @@
+{
+  "sources": [
+    "components/**/*.c",
+    "components/**/*.h",
+    "main/*.c"
+  ],
+  "exclude": [
+    "**/*_test.c",
+    "components/coremqtt/**"
+  ],
+  "compile_commands": "../build/flight/compile_commands.json",
+  "dynamic_calls": [],
+  "assertion_names": [],
+  "allowlists": {
+    "super_loops": [
+      "control_run",
+      "fuel_run",
+      "link_run",
+      "safety_run",
+      "stats_run",
+      "supervisor_run"
+    ],
+    "callbacks": [
+      "control_run",
+      "fuel_run",
+      "link_run",
+      "safety_run",
+      "stats_run",
+      "supervisor_run",
+      "stats_timer_fired",
+      "notify_isr",
+      "liftoff_isr",
+      "on_wifi_event",
+      "on_mqtt_event",
+      "mqtt_time_ms"
+    ],
+    "assertion_exempt": [
+      "check_failed",
+      "notify_isr",
+      "liftoff_isr",
+      "valve_fail_safe",
+      "valve_is_locked",
+      "check_fail_safe"
+    ],
+    "globals": [
+      "mission_clock.c:base_ds",
+      "mission_clock.c:boot_us",
+      "link_mqtt.c:state",
+      "rtc_state.c:rtc_clock",
+      "rtc_state.c:rtc_profile",
+      "rtc_state.c:rtc_command_ids",
+      "store_nvs.c:store_handle",
+      "store_nvs.c:store_flight",
+      "temp_thermistor.c:adc_unit",
+      "temp_thermistor.c:adc_cali",
+      "valve_sg90.c:valve_mux",
+      "valve_sg90.c:locked",
+      "supervisor_task.c:alive_group",
+      "supervisor_task.c:watched",
+      "ring_lock_freertos.c:ring_mux",
+      "ring_lock_freertos.c:ring_lock_depth"
+    ]
+  },
+  "deviations": [
+    {
+      "rule": "misra-c2012-17.3",
+      "files": "components/drivers/*.c",
+      "reason": "cppcheck can't parse ESP-IDF's headers (it stops on a syntax error in soc/clk_tree_defs.h), so calls into ESP-IDF look undeclared; gcc rejects implicit declarations, so 17.3 still holds"
+    },
+    {
+      "rule": "misra-c2012-17.3",
+      "files": "components/tasks/*_task.c",
+      "reason": "cppcheck can't parse ESP-IDF's headers (it stops on a syntax error in soc/clk_tree_defs.h), so calls into ESP-IDF look undeclared; gcc rejects implicit declarations, so 17.3 still holds"
+    },
+    {
+      "rule": "misra-c2012-17.3",
+      "files": "components/tasks/isr.c",
+      "reason": "cppcheck can't parse ESP-IDF's headers (it stops on a syntax error in soc/clk_tree_defs.h), so calls into ESP-IDF look undeclared; gcc rejects implicit declarations, so 17.3 still holds"
+    },
+    {
+      "rule": "misra-c2012-17.3",
+      "files": "components/markcom_c/ring_lock_freertos.c",
+      "reason": "cppcheck can't parse ESP-IDF's headers (it stops on a syntax error in soc/clk_tree_defs.h), so calls into ESP-IDF look undeclared; gcc rejects implicit declarations, so 17.3 still holds"
+    },
+    {
+      "rule": "misra-c2012-17.3",
+      "files": "components/core/mission_clock.c",
+      "reason": "cppcheck can't parse ESP-IDF's headers (it stops on a syntax error in soc/clk_tree_defs.h), so calls into ESP-IDF look undeclared; gcc rejects implicit declarations, so 17.3 still holds"
+    },
+    {
+      "rule": "misra-config",
+      "files": "components/drivers/link_mqtt.c",
+      "reason": "ESP-IDF's headers can't be parsed by cppcheck, so it reports the checking incomplete wherever an ESP-IDF type or macro is used"
+    },
+    {
+      "rule": "misra-config",
+      "files": "components/drivers/store_nvs.c",
+      "reason": "ESP-IDF's headers can't be parsed by cppcheck, so it reports the checking incomplete wherever an ESP-IDF type or macro is used"
+    },
+    {
+      "rule": "misra-config",
+      "files": "components/drivers/wifi.c",
+      "reason": "ESP-IDF's headers can't be parsed by cppcheck, so it reports the checking incomplete wherever an ESP-IDF type or macro is used"
+    },
+    {
+      "rule": "misra-config",
+      "files": "components/tasks/control_task.c",
+      "reason": "ESP-IDF's headers can't be parsed by cppcheck, so it reports the checking incomplete wherever an ESP-IDF type or macro is used"
+    },
+    {
+      "rule": "misra-config",
+      "files": "main/main.c",
+      "reason": "ESP-IDF's headers can't be parsed by cppcheck, so it reports the checking incomplete wherever an ESP-IDF type or macro is used"
+    },
+    {
+      "rule": "constParameterCallback",
+      "files": "components/drivers/link_mqtt.c",
+      "reason": "the callback's signature is set by its framework (coreMQTT, ESP-IDF's event loop, FreeRTOS), so its pointer parameters can't be const"
+    },
+    {
+      "rule": "constParameterCallback",
+      "files": "components/drivers/wifi.c",
+      "reason": "the callback's signature is set by its framework (coreMQTT, ESP-IDF's event loop, FreeRTOS), so its pointer parameters can't be const"
+    },
+    {
+      "rule": "constParameterCallback",
+      "files": "components/tasks/supervisor_task.c",
+      "reason": "the callback's signature is set by its framework (coreMQTT, ESP-IDF's event loop, FreeRTOS), so its pointer parameters can't be const"
+    },
+    {
+      "rule": "misra-c2012-11.5",
+      "files": "components/tasks/*_task.c",
+      "reason": "FreeRTOS hands a task its state as void *, which the task converts back to its own state type"
+    },
+    {
+      "rule": "misra-c2012-21.8",
+      "files": "components/drivers/check_esp.c",
+      "reason": "a failed CHECK must stop the rocket: abort reboots it, and boot closes the valve again"
+    },
+    {
+      "rule": "misra-c2012-8.7",
+      "files": "components/markcom_c/ring_lock_freertos.c",
+      "reason": "ring_lock and ring_unlock are called by markcom-c's ring.c, which is outside the checked sources"
+    },
+    {
+      "rule": "misra-c2012-8.7",
+      "files": "main/main.c",
+      "reason": "ESP-IDF's startup calls app_main by name, so it needs external linkage"
+    }
+  ]
+}

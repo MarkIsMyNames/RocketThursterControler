@@ -42,13 +42,16 @@ static void start_queues(ring_t* status_q, ring_t* frame_q, ring_t* cmd_q, ring_
   static uint8_t cmd_storage[COMMAND_DEPTH * sizeof(frame_t)];
   static uint8_t frame_storage[FRAME_DEPTH * sizeof(down_frame_t)];
   static uint8_t status_storage[STATUS_DEPTH * sizeof(status_summary_t)];
-  CHECK(status_q != NULL && frame_q != NULL);
-  CHECK(cmd_q != NULL && result_q != NULL);
+  CHECK((status_q != NULL) && (frame_q != NULL));
+  CHECK((cmd_q != NULL) && (result_q != NULL));
   ring_init(status_q, status_storage, sizeof(status_summary_t), STATUS_DEPTH, RING_FULL_DROP_OLDEST);
   ring_init(frame_q, frame_storage, sizeof(down_frame_t), FRAME_DEPTH, RING_FULL_DROP_OLDEST);
   ring_init(cmd_q, cmd_storage, sizeof(frame_t), COMMAND_DEPTH, RING_FULL_REJECT);
   ring_init(result_q, result_storage, sizeof(profile_result_t), RESULT_DEPTH, RING_FULL_DROP_OLDEST);
 }
+
+/* ESP-IDF calls app_main and declares it nowhere a project can include */
+void app_main(void);
 
 /* drivers, queues, then the link (Wi-Fi needs NVS from store_init), then tasks; ISRs last */
 void app_main(void) {

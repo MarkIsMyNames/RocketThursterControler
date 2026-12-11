@@ -8,14 +8,14 @@
 #include "status.h"
 
 /* STATS flag bits, LSB first */
-typedef enum {
+enum {
   STATS_FLAG_LOW_FUEL = 1U << 0U,
   STATS_FLAG_NO_PROFILE = 1U << 1U,
   STATS_FLAG_SENSOR_FAULT = 1U << 2U,
-} stats_flag_t;
+};
 
 /* fields private to stats_builder.c; public only so callers can allocate it statically */
-typedef struct stats_builder {
+typedef struct {
   stats_t frame;
   uint32_t samples;
 } stats_builder_t;

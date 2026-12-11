@@ -18,19 +18,19 @@ static atomic_uint_least32_t watched;
 
 void alive_set(alive_bit_t bit) {
   CHECK(alive_group != NULL);
-  CHECK(bit != 0U);
+  CHECK((uint32_t)bit != 0U);
   (void)xEventGroupSetBits(alive_group, (EventBits_t)bit);
 }
 
 void alive_watch(alive_bit_t bit) {
-  CHECK(bit == ALIVE_SAFETY || bit == ALIVE_FUEL);
+  CHECK((bit == ALIVE_SAFETY) || (bit == ALIVE_FUEL));
   CHECK(alive_group != NULL);
   (void)atomic_fetch_or(&watched, (uint_least32_t)bit);
   alive_set(bit);
 }
 
 void alive_unwatch(alive_bit_t bit) {
-  CHECK(bit == ALIVE_SAFETY || bit == ALIVE_FUEL);
+  CHECK((bit == ALIVE_SAFETY) || (bit == ALIVE_FUEL));
   CHECK(alive_group != NULL);
   (void)atomic_fetch_and(&watched, ~(uint_least32_t)bit);
   alive_set(bit);
