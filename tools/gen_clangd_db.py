@@ -1,18 +1,16 @@
 # stock clang has no esp32 target: the editor parses target files as i686, tidy uses esp-clang
 
 import json
-import re
 import shutil
 from pathlib import Path
 from typing import ClassVar, Final
 
-from markcom.config import BaseAppConfig, NonEmptyText
+from bridge.config import Clangd, RocketConfig
 from markcom.runner import run
 from markcom.secrets import BaseSecrets
-from pydantic import Field
 from pydantic_settings import SettingsConfigDict
 
-CONFIG_PATH: Final[Path] = Path("tools/clangd_db.json")
+CONFIG_PATH: Final[Path] = Path("config.json")
 COMPILE_DB: Final[str] = "compile_commands.json"
 TOOLCHAIN_CFLAGS: Final[Path] = Path("toolchain/cflags")
 CFLAGS_SUFFIX: Final[str] = ".cflags"
@@ -30,32 +28,17 @@ INCLUDE: Final[str] = "-I"
 type Entry = dict[str, str]
 
 
-class ClangdDbConfig(BaseAppConfig):
-    host_build: Path
-    firmware_builds: list[Path] = Field(min_length=1)
-    editor_dir: Path
-    tidy_dir: Path
-    gcc: NonEmptyText
-    picolibc_include: Path
-    editor_compiler: NonEmptyText
-    # the toolchain's generic xtensa config goes last, so the esp32 one wins
-    tidy_compiler: NonEmptyText
-    target_files: re.Pattern[str]
-    system_header_dirs: list[NonEmptyText]
-    gcc_only_flags: frozenset[NonEmptyText]
-
-
 class ToolchainEnv(BaseSecrets):
     # set by ESP-IDF's export.sh, never by .env, which holds the rocket's secrets
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(env_file=None)
     idf_path: Path
 
 
-def _is_gcc_only(flag: str, config: ClangdDbConfig) -> bool:
+def _is_gcc_only(flag: str, config: Clangd) -> bool:
     return flag in config.gcc_only_flags or flag.strip(QUOTE).startswith(SPECS_FLAG)
 
 
-def strip_gcc_only(flags: list[str], config: ClangdDbConfig) -> list[str]:
+def strip_gcc_only(flags: list[str], config: Clangd) -> list[str]:
     return [flag for flag in flags if not _is_gcc_only(flag, config)]
 
 
@@ -63,7 +46,7 @@ def _cflags_path(directory: Path, build: Path) -> Path:
     return directory / f"{build.name}{CFLAGS_SUFFIX}"
 
 
-def _response_build(flag: str, config: ClangdDbConfig) -> Path | None:
+def _response_build(flag: str, config: Clangd) -> Path | None:
     if not flag.startswith(RESPONSE_FILE):
         return None
     response: str = flag.removeprefix(RESPONSE_FILE).strip(QUOTE)
@@ -75,13 +58,13 @@ def _response_build(flag: str, config: ClangdDbConfig) -> Path | None:
     return builds[0] if builds else None
 
 
-def _is_system_header(flag: str, idf: Path, config: ClangdDbConfig) -> bool:
+def _is_system_header(flag: str, idf: Path, config: Clangd) -> bool:
     return flag.startswith(f"{INCLUDE}{idf}/") or (
         flag.startswith(INCLUDE) and any(part in flag for part in config.system_header_dirs)
     )
 
 
-def _clang_flag(flag: str, cflags_dir: Path, idf: Path, config: ClangdDbConfig) -> str:
+def _clang_flag(flag: str, cflags_dir: Path, idf: Path, config: Clangd) -> str:
     build: Path | None = _response_build(flag, config)
     if build is not None:
         return f"{RESPONSE_FILE}{_cflags_path(cflags_dir, build)}"
@@ -97,7 +80,7 @@ def _first_per_file(entries: list[Entry]) -> list[Entry]:
 
 
 def _clang_command(
-    gcc_command: str, compiler: str, cflags_dir: Path, idf: Path, config: ClangdDbConfig
+    gcc_command: str, compiler: str, cflags_dir: Path, idf: Path, config: Clangd
 ) -> str:
     gcc_flags: list[str] = strip_gcc_only(gcc_command.split(FLAG_SEPARATOR)[1:], config)
     clang_flags: list[str] = [_clang_flag(flag, cflags_dir, idf, config) for flag in gcc_flags]
@@ -105,7 +88,7 @@ def _clang_command(
 
 
 def _target_entries(
-    target: list[Entry], compiler: str, cflags_dir: Path, idf: Path, config: ClangdDbConfig
+    target: list[Entry], compiler: str, cflags_dir: Path, idf: Path, config: Clangd
 ) -> list[Entry]:
     return [
         {
@@ -118,7 +101,7 @@ def _target_entries(
 
 
 def clangd_entries(
-    host: list[Entry], target: list[Entry], picolibc: Path, idf: Path, config: ClangdDbConfig
+    host: list[Entry], target: list[Entry], picolibc: Path, idf: Path, config: Clangd
 ) -> list[Entry]:
     # clangd takes one command per file; the host build compiles some files twice
     kept_host: list[Entry] = _first_per_file(host)
@@ -133,9 +116,7 @@ def clangd_entries(
     return [*kept_host, *editor]
 
 
-def tidy_entries(
-    target: list[Entry], picolibc: Path, idf: Path, config: ClangdDbConfig
-) -> list[Entry]:
+def tidy_entries(target: list[Entry], picolibc: Path, idf: Path, config: Clangd) -> list[Entry]:
     return _target_entries(
         target, f"{config.tidy_compiler} {picolibc}", config.tidy_dir.resolve(), idf, config
     )
@@ -146,7 +127,7 @@ def _read_entries(path: Path) -> list[Entry]:
     return entries
 
 
-def picolibc_include(gcc: str | None, config: ClangdDbConfig) -> Path:
+def picolibc_include(gcc: str | None, config: Clangd) -> Path:
     if gcc is None:
         not_on_path: str = f"{config.gcc} is not on PATH"
         raise FileNotFoundError(not_on_path)
@@ -158,7 +139,7 @@ def picolibc_include(gcc: str | None, config: ClangdDbConfig) -> Path:
     return include
 
 
-def _write_cflags(directory: Path, config: ClangdDbConfig) -> None:
+def _write_cflags(directory: Path, config: Clangd) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for build in config.firmware_builds:
         kept: list[str] = strip_gcc_only(
@@ -173,7 +154,7 @@ def _write_entries(directory: Path, entries: list[Entry]) -> None:
     (directory / COMPILE_DB).write_text(json.dumps(entries, indent=JSON_INDENT), encoding=ENCODING)
 
 
-def write_compile_dbs(picolibc: Path, idf: Path, config: ClangdDbConfig) -> None:
+def write_compile_dbs(picolibc: Path, idf: Path, config: Clangd) -> None:
     target: list[Entry] = [
         entry for build in config.firmware_builds for entry in _read_entries(build / COMPILE_DB)
     ]
@@ -184,9 +165,10 @@ def write_compile_dbs(picolibc: Path, idf: Path, config: ClangdDbConfig) -> None
     _write_entries(config.tidy_dir, tidy_entries(target, picolibc, idf, config))
 
 
-def write_from_toolchain(config: ClangdDbConfig, env: ToolchainEnv) -> None:
-    write_compile_dbs(picolibc_include(shutil.which(config.gcc), config), env.idf_path, config)
+def write_from_toolchain(config: RocketConfig, env: ToolchainEnv) -> None:
+    clangd: Clangd = config.clangd
+    write_compile_dbs(picolibc_include(shutil.which(clangd.gcc), clangd), env.idf_path, clangd)
 
 
 if __name__ == "__main__":
-    run(write_from_toolchain, CONFIG_PATH, ClangdDbConfig, ToolchainEnv)
+    run(write_from_toolchain, CONFIG_PATH, RocketConfig, ToolchainEnv)

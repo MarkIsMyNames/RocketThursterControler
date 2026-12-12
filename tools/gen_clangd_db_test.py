@@ -3,11 +3,11 @@ from pathlib import Path
 from typing import Final
 
 import pytest
+from bridge.config import Clangd, RocketConfig
 from hypothesis import given
 from hypothesis import strategies as st
 
 from gen_clangd_db import (
-    ClangdDbConfig,
     Entry,
     clangd_entries,
     picolibc_include,
@@ -18,9 +18,9 @@ from gen_clangd_db import (
 
 IDF: Final[Path] = Path("/idf")
 PICOLIBC: Final[Path] = Path("/tc/picolibc/include")
-CONFIG: Final[ClangdDbConfig] = ClangdDbConfig.model_validate_json(
-    (Path(__file__).parent / "clangd_db.json").read_text(encoding="utf-8")
-).model_copy(
+CONFIG: Final[Clangd] = RocketConfig.model_validate_json(
+    (Path(__file__).parent.parent / "config.json").read_text(encoding="utf-8")
+).clangd.model_copy(
     update={"editor_dir": Path("/repo/build/clangd"), "tidy_dir": Path("/repo/build/tidy-drivers")}
 )
 DRIVER: Final[str] = "/repo/firmware/components/drivers/valve_sg90.c"
@@ -124,7 +124,7 @@ def test_tidy_entries_target_xtensa_and_keep_the_first_build_of_a_file() -> None
 
 
 def test_write_compile_dbs_writes_the_editor_and_tidy_databases(tmp_path: Path) -> None:
-    config: ClangdDbConfig = CONFIG.model_copy(
+    config: Clangd = CONFIG.model_copy(
         update={
             "host_build": tmp_path / "build-host",
             "firmware_builds": [tmp_path / "build/flight", tmp_path / "build/bench"],

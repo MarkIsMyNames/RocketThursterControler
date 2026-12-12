@@ -1,4 +1,6 @@
+import re
 from ipaddress import IPv4Address
+from pathlib import Path
 from typing import Annotated, Final, Self
 from urllib.parse import SplitResult, urlsplit
 
@@ -147,6 +149,21 @@ class BridgeConfig(StrictModel):
     state_path: NonEmptyText
 
 
+class Clangd(StrictModel):
+    host_build: Path
+    firmware_builds: list[Path] = Field(min_length=1)
+    editor_dir: Path
+    tidy_dir: Path
+    gcc: NonEmptyText
+    picolibc_include: Path
+    editor_compiler: NonEmptyText
+    # the toolchain's generic xtensa config goes last, so the esp32 one wins
+    tidy_compiler: NonEmptyText
+    target_files: re.Pattern[str]
+    system_header_dirs: list[NonEmptyText]
+    gcc_only_flags: frozenset[NonEmptyText]
+
+
 class RocketConfig(BaseAppConfig):
     protocol: Protocol
     temperature: Temperature
@@ -158,6 +175,7 @@ class RocketConfig(BaseAppConfig):
     sensor: Sensor
     mqtt: Mqtt
     bridge: BridgeConfig
+    clangd: Clangd
 
 
 class BridgeSecrets(BaseSecrets):
