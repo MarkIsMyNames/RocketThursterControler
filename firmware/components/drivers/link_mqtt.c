@@ -268,8 +268,9 @@ static bool mqtt_session(void) {
                                   .passwordLength = strnlen(MQTT_PASSWORD, sizeof(MQTT_PASSWORD))};
   bool session_present = false;
   bool ready = MQTT_Connect(&state.mqtt, &info, NULL, CONNACK_TIMEOUT_MS, &session_present, NULL, NULL) == MQTTSuccess;
-  const MQTTSubscribeInfo_t sub = {
-      .qos = MQTTQoS1, .pTopicFilter = state.topic_up, .topicFilterLength = (uint16_t)state.topic_up_len};
+  const MQTTSubscribeInfo_t sub = {.qos = (MQTTQoS_t)PROTO_QOS_COMMAND,
+                                   .pTopicFilter = state.topic_up,
+                                   .topicFilterLength = (uint16_t)state.topic_up_len};
   if (ready) {
     state.suback_pending = true;
     state.suback_ok = false;
@@ -322,7 +323,7 @@ bool link_send(const uint8_t* buf, size_t len) {
   CHECK(buf != NULL);
   CHECK(len <= PROTO_MAX_FRAME);
   bool sent = ensure_connected();
-  const MQTTPublishInfo_t pub = {.qos = MQTTQoS0,
+  const MQTTPublishInfo_t pub = {.qos = (MQTTQoS_t)PROTO_QOS_TELEMETRY,
                                  .pTopicName = state.topic_down,
                                  .topicNameLength = strnlen(state.topic_down, sizeof(state.topic_down)),
                                  .pPayload = buf,

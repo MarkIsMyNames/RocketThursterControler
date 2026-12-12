@@ -8,6 +8,8 @@
 enum { PROTO_MAX_POINTS = 128, PROTO_STATS_SAMPLES = 4, PROTO_MAX_FRAME = 390 };
 /* largest datagram the rocket reads, so a SET_PROFILE over PROTO_MAX_FRAME can still be rejected by its ID */
 enum { PROTO_MAX_RX = 512 };
+/* MQTT QoS per frame direction: STATS may be lost; commands and their ACKs are resent by ID, so need at least once */
+enum { PROTO_QOS_TELEMETRY = 0, PROTO_QOS_COMMAND = 1 };
 
 typedef enum {
   FRAME_STATS,

@@ -77,6 +77,8 @@ class _Lib:
     PROTO_MAX_POINTS: Final[int]
     PROTO_STATS_SAMPLES: Final[int]
     PROTO_MAX_FRAME: Final[int]
+    PROTO_QOS_TELEMETRY: Final[int]
+    PROTO_QOS_COMMAND: Final[int]
     PROTO_OK: Final[int]
     PROTO_ERR_RANGE: Final[int]
     FRAME_STATS: Final[int]
