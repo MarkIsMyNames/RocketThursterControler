@@ -12,9 +12,9 @@ LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
 
 
 class SampleFlag(IntFlag):
-    LOW_FUEL = 1
-    NO_PROFILE = 2
-    SENSOR_FAULT = 4
+    LOW_FUEL = lib.PROTO_FLAG_LOW_FUEL
+    NO_PROFILE = lib.PROTO_FLAG_NO_PROFILE
+    SENSOR_FAULT = lib.PROTO_FLAG_SENSOR_FAULT
 
 
 @dataclass(frozen=True, slots=True)

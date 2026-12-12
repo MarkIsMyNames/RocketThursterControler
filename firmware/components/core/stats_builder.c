@@ -8,9 +8,8 @@
 #include "thrust.h"
 
 enum {
-  DS_PER_S = 10,
+  DS_PER_S = PROTO_DS_PER_S,
   DS_PER_FRAME = (uint32_t)DS_PER_S * (uint32_t)PROTO_STATS_SAMPLES,
-  FRAME_TIME_WRAP = 2048,
   FLAG_MASK = 7,
   LAST_SLOT = PROTO_STATS_SAMPLES - 1
 };
@@ -25,13 +24,13 @@ uint8_t stats_flags(bool low_fuel, const status_summary_t* s) {
   CHECK(s != NULL);
   uint32_t flags = 0U;
   if (low_fuel) {
-    flags |= (uint32_t)STATS_FLAG_LOW_FUEL;
+    flags |= (uint32_t)PROTO_FLAG_LOW_FUEL;
   }
   if (s->no_profile) {
-    flags |= (uint32_t)STATS_FLAG_NO_PROFILE;
+    flags |= (uint32_t)PROTO_FLAG_NO_PROFILE;
   }
   if (s->sensor_fault) {
-    flags |= (uint32_t)STATS_FLAG_SENSOR_FAULT;
+    flags |= (uint32_t)PROTO_FLAG_SENSOR_FAULT;
   }
   CHECK(flags <= (uint32_t)FLAG_MASK);
   return (uint8_t)flags;
@@ -48,7 +47,8 @@ bool stats_builder_add(stats_builder_t* b, uint32_t mission_ds, const status_sum
   b->samples = slot + 1U;
   if (slot == 0U) {
     (void)memset(&b->frame, 0, sizeof(b->frame));
-    b->frame.time_4s = (uint16_t)((mission_ds / DS_PER_FRAME) % FRAME_TIME_WRAP);
+    const uint32_t frame_time_wrap = (uint32_t)1U << (uint32_t)PROTO_TIME_4S_BITS;
+    b->frame.time_4s = (uint16_t)((mission_ds / DS_PER_FRAME) % frame_time_wrap);
   }
   b->frame.s[slot].thrust = s->thrust;
   b->frame.s[slot].temp_q = temp_to_q8(s->max_temp_c);

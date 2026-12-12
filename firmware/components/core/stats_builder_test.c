@@ -129,9 +129,9 @@ static void check_flags(bool low_fuel, bool no_profile, bool sensor_fault, uint8
 }
 
 static void test_flags_none(void) { check_flags(false, false, false, 0U); }
-static void test_flag_low_fuel(void) { check_flags(true, false, false, STATS_FLAG_LOW_FUEL); }
-static void test_flag_no_profile(void) { check_flags(false, true, false, STATS_FLAG_NO_PROFILE); }
-static void test_flag_sensor_fault(void) { check_flags(false, false, true, STATS_FLAG_SENSOR_FAULT); }
+static void test_flag_low_fuel(void) { check_flags(true, false, false, PROTO_FLAG_LOW_FUEL); }
+static void test_flag_no_profile(void) { check_flags(false, true, false, PROTO_FLAG_NO_PROFILE); }
+static void test_flag_sensor_fault(void) { check_flags(false, false, true, PROTO_FLAG_SENSOR_FAULT); }
 
 int main(void) {
   UNITY_BEGIN();

@@ -3,11 +3,13 @@
 
 #include <stdint.h>
 
+#include "protocol.h"
+
 typedef struct {
   float left_g;
 } fuel_t;
 
-enum { TEMP_Q8_STEP_C = 4, TEMP_Q8_MAX = 255 };
+enum { TEMP_Q8_STEP_C = PROTO_TEMP_STEP_C, TEMP_Q8_MAX = 255 };
 
 void fuel_init(fuel_t* f, float tank_g);
 void fuel_step(fuel_t* f, uint8_t valve_pct, float flow_g_per_s, uint32_t dt_ms); /* clamps at 0 */

@@ -7,13 +7,6 @@
 #include "protocol.h"
 #include "status.h"
 
-/* STATS flag bits, LSB first */
-enum {
-  STATS_FLAG_LOW_FUEL = 1U << 0U,
-  STATS_FLAG_NO_PROFILE = 1U << 1U,
-  STATS_FLAG_SENSOR_FAULT = 1U << 2U,
-};
-
 /* fields private to stats_builder.c; public only so callers can allocate it statically */
 typedef struct {
   stats_t frame;

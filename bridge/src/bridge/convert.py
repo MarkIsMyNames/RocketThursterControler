@@ -1,37 +1,24 @@
 from datetime import datetime
-from enum import IntEnum
 from typing import Final
 
+from bridge._protocol import lib
 from bridge.codec import DiagFrame, SampleFlag, StatsFrame
 
-FRAME_TIME_STEP_S: Final[int] = 4
-FRAME_TIME_WRAP: Final[int] = 1 << 11
+FRAME_TIME_STEP_S: Final[int] = lib.PROTO_FRAME_TIME_STEP_S
+FRAME_TIME_WRAP: Final[int] = 1 << lib.PROTO_TIME_4S_BITS
 SAMPLE_PERIOD_S: Final[int] = 1
-TEMP_STEP_C: Final[int] = 4
-
-
-class ResetReason(IntEnum):
-    ESP_RST_UNKNOWN = 0
-    ESP_RST_POWERON = 1
-    ESP_RST_EXT = 2
-    ESP_RST_SW = 3
-    ESP_RST_PANIC = 4
-    ESP_RST_INT_WDT = 5
-    ESP_RST_TASK_WDT = 6
-    ESP_RST_WDT = 7
-    ESP_RST_DEEPSLEEP = 8
-    ESP_RST_BROWNOUT = 9
-    ESP_RST_SDIO = 10
-    ESP_RST_USB = 11
-    ESP_RST_JTAG = 12
-    ESP_RST_EFUSE = 13
-    ESP_RST_PWR_GLITCH = 14
-    ESP_RST_CPU_LOCKUP = 15
-
-
-POWER_LOSS_REASONS: Final[frozenset[ResetReason]] = frozenset({
-    ResetReason.ESP_RST_POWERON,
-    ResetReason.ESP_RST_BROWNOUT,
+TEMP_STEP_C: Final[int] = lib.PROTO_TEMP_STEP_C
+PROTOCOL_RESET_PREFIX: Final[str] = "PROTO_RESET_"
+# the JSON keeps ESP-IDF's names, which Grafana already shows
+JSON_RESET_PREFIX: Final[str] = "ESP_RST_"
+RESET_REASON_NAMES: Final[dict[int, str]] = {
+    getattr(lib, name): JSON_RESET_PREFIX + name.removeprefix(PROTOCOL_RESET_PREFIX)
+    for name in dir(lib)
+    if name.startswith(PROTOCOL_RESET_PREFIX)
+}
+POWER_LOSS_REASONS: Final[frozenset[int]] = frozenset({
+    lib.PROTO_RESET_POWERON,
+    lib.PROTO_RESET_BROWNOUT,
 })
 
 
@@ -49,7 +36,7 @@ class TimeUnwrapper:
 
     def on_diag(self, frame: DiagFrame) -> None:
         """Power loss restarts the rocket's mission clock at 0, so unwrapping starts again."""
-        if ResetReason(frame.reason) in POWER_LOSS_REASONS:
+        if frame.reason in POWER_LOSS_REASONS:
             self._last_raw = None
             self._wraps = 0
 
@@ -76,6 +63,6 @@ def stats_to_json(
 
 def diag_to_json(frame: DiagFrame, received_at: datetime) -> dict[str, object]:
     return {
-        "reset_reason": ResetReason(frame.reason).name,
+        "reset_reason": RESET_REASON_NAMES[frame.reason],
         "received_at": received_at.isoformat(),
     }

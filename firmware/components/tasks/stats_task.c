@@ -35,6 +35,31 @@ typedef struct {
   bool flight_saved;
 } stats_state_t;
 
+_Static_assert((uint32_t)ESP_RST_UNKNOWN == (uint32_t)PROTO_RESET_UNKNOWN,
+               "DIAG reset reason UNKNOWN must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_POWERON == (uint32_t)PROTO_RESET_POWERON,
+               "DIAG reset reason POWERON must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_EXT == (uint32_t)PROTO_RESET_EXT, "DIAG reset reason EXT must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_SW == (uint32_t)PROTO_RESET_SW, "DIAG reset reason SW must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_PANIC == (uint32_t)PROTO_RESET_PANIC, "DIAG reset reason PANIC must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_INT_WDT == (uint32_t)PROTO_RESET_INT_WDT,
+               "DIAG reset reason INT_WDT must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_TASK_WDT == (uint32_t)PROTO_RESET_TASK_WDT,
+               "DIAG reset reason TASK_WDT must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_WDT == (uint32_t)PROTO_RESET_WDT, "DIAG reset reason WDT must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_DEEPSLEEP == (uint32_t)PROTO_RESET_DEEPSLEEP,
+               "DIAG reset reason DEEPSLEEP must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_BROWNOUT == (uint32_t)PROTO_RESET_BROWNOUT,
+               "DIAG reset reason BROWNOUT must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_SDIO == (uint32_t)PROTO_RESET_SDIO, "DIAG reset reason SDIO must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_USB == (uint32_t)PROTO_RESET_USB, "DIAG reset reason USB must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_JTAG == (uint32_t)PROTO_RESET_JTAG, "DIAG reset reason JTAG must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_EFUSE == (uint32_t)PROTO_RESET_EFUSE, "DIAG reset reason EFUSE must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_PWR_GLITCH == (uint32_t)PROTO_RESET_PWR_GLITCH,
+               "DIAG reset reason PWR_GLITCH must match ESP-IDF");
+_Static_assert((uint32_t)ESP_RST_CPU_LOCKUP == (uint32_t)PROTO_RESET_CPU_LOCKUP,
+               "DIAG reset reason CPU_LOCKUP must match ESP-IDF");
+
 /* FreeRTOS timer callback (allowlisted function pointer) */
 static void stats_timer_fired(TimerHandle_t timer) {
   TaskHandle_t task = (TaskHandle_t)pvTimerGetTimerID(timer);
