@@ -22,7 +22,7 @@ exclude-newer = "7 days"
 package = false
 
 [tool.uv.sources]
-markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.11.0" }
+markcom = { git = "https://github.com/MarkIsMyNames/markcom", subdirectory = "markcom", tag = "markcom-v0.12.0" }
 
 # ---------- Tests: named *_test.py ----------
 [tool.pytest.ini_options]

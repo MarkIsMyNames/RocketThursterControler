@@ -1,38 +1,90 @@
 {
   "log_level": "INFO",
-  "protocol_version": 0,
-  "derate_start_c": 600,
-  "derate_zero_c": 700,
-  "rise_shutdown_c_per_s": 50,
-  "rise_min_c": 450,
-  "slew_up_pct_per_s": 25,
-  "slew_down_pct_per_s": 50,
-  "critical_recheck_s": 30,
-  "tank_g": 5000,
-  "flow_g_per_s_full": 50,
-  "low_fuel_confirm_count": 10,
-  "low_fuel_read_period_ms": 20,
-  "stats_sample_period_s": 1,
-  "stats_samples_per_frame": 4,
-  "watchdog_timeout_ms": 2000,
-  "supervisor_wait_ms": 1500,
-  "profile_points": 128,
-  "queue_status": 4,
-  "queue_frame": 64,
-  "queue_command": 8,
-  "queue_result": 16,
-  "control_period_ms": 10,
-  "ntc_beta": 3950,
-  "ntc_ohm": 10000,
-  "fixed_ohm": 10000,
-  "adc_mv_min": 100,
-  "adc_mv_max": 3100,
-  "broker_uri": "mqtt://192.0.2.1:1883",
-  "topic_prefix": "cs4447/teamX/rocket",
-  "mqtt_keepalive_s": 10,
-  "mqtt_reconnect_s": 2,
-  "mqtt_buffer_bytes": 512,
-  "command_resend_ms": 500,
-  "bridge_state_path": "bridge/state.json",
-  "protocol_lib_path": "build-host/libprotocol.so"
+  "protocol": {
+    "version": 0,
+    "lib_path": "build-host/libprotocol.so"
+  },
+  "temperature": {
+    "derate_start_c": 600,
+    "derate_zero_c": 700,
+    "rise_shutdown_c_per_s": 50,
+    "rise_min_c": 450,
+    "critical_recheck_s": 30
+  },
+  "thrust": {
+    "slew_up_pct_per_s": 25,
+    "slew_down_pct_per_s": 50,
+    "profile_points": 128
+  },
+  "fuel": {
+    "tank_g": 5000,
+    "flow_g_per_s_full": 50,
+    "low_confirm_count": 10,
+    "low_read_period_ms": 20
+  },
+  "stats": {
+    "sample_period_s": 1,
+    "samples_per_frame": 4
+  },
+  "timing": {
+    "control_period_ms": 10,
+    "watchdog_timeout_ms": 2000,
+    "supervisor_wait_ms": 1500
+  },
+  "queue": {
+    "status": 4,
+    "frame": 64,
+    "command": 8,
+    "result": 16
+  },
+  "sensor": {
+    "ntc_beta": 3950,
+    "ntc_ohm": 10000,
+    "fixed_ohm": 10000,
+    "adc_mv_min": 100,
+    "adc_mv_max": 3100
+  },
+  "mqtt": {
+    "broker_uri": "mqtt://192.0.2.1:1883",
+    "topic_prefix": "cs4447/teamX/rocket",
+    "down_topic": "down",
+    "up_topic": "up",
+    "cmd_topic": "cmd",
+    "stats_topic": "stats",
+    "diag_topic": "diag",
+    "keepalive_s": 10,
+    "reconnect_s": 2,
+    "buffer_bytes": 512,
+    "command_resend_ms": 500
+  },
+  "bridge": {
+    "state_path": "bridge/state.json"
+  },
+  "clangd": {
+    "host_build": "build-host",
+    "firmware_builds": [
+      "build/flight",
+      "build/bench"
+    ],
+    "editor_dir": "build/clangd",
+    "tidy_dir": "build/tidy-drivers",
+    "gcc": "xtensa-esp32-elf-gcc",
+    "picolibc_include": "picolibc/include",
+    "editor_compiler": "clang --target=i686-unknown-elf -ffreestanding -nostdlibinc -isystem",
+    "tidy_compiler": "clang --target=xtensa-esp-elf -mcpu=esp32 -idirafter",
+    "target_files": "/components/(drivers|tasks)/|/components/markcom_c/ring_lock_freertos[.]c$|/firmware/main/",
+    "system_header_dirs": [
+      "/coremqtt-src/"
+    ],
+    "gcc_only_flags": [
+      "-mlongcalls",
+      "-fno-shrink-wrap",
+      "-fno-tree-switch-conversion",
+      "-fstrict-volatile-bitfields",
+      "-fno-jump-tables",
+      "-Wno-old-style-declaration",
+      "-fno-malloc-dce",
+      "-fzero-init-padding-bits=all"
+    ]
+  }
 }

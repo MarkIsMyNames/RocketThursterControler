@@ -19,7 +19,7 @@ set(FAKES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/fakes)
 set(INTERFACES_DIR ${REPO_ROOT}/firmware/components/interfaces)
 
 file(READ ${REPO_ROOT}/config.json CONFIG_JSON)
-string(JSON PROTOCOL_VERSION GET ${CONFIG_JSON} protocol_version)
+string(JSON PROTOCOL_VERSION GET ${CONFIG_JSON} protocol version)
 
 set(STRICT_FLAGS -Wall -Wextra -Werror -pedantic -Wswitch-enum -Werror=unused-result)
 
@@ -35,11 +35,21 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include(${REPO_ROOT}/firmware/markcom_c.cmake)
 add_subdirectory(${MARKCOM_C_DIR} ${CMAKE_BINARY_DIR}/markcom_c EXCLUDE_FROM_ALL)
 
-foreach(key derate_start_c derate_zero_c slew_up_pct_per_s slew_down_pct_per_s rise_shutdown_c_per_s rise_min_c control_period_ms)
-  string(JSON value GET ${CONFIG_JSON} ${key})
-  string(TOUPPER ${key} upper)
-  list(APPEND CORE_DEFINITIONS ROCKET_${upper}=${value})
-endforeach()
+# ROCKET_<GROUP>_<KEY>=<value> for each group/key in config.json, matching the Kconfig names
+function(rocket_definitions out)
+  foreach(pair ${ARGN})
+    string(REPLACE "/" ";" path ${pair})
+    string(JSON value GET ${CONFIG_JSON} ${path})
+    string(REPLACE "/" "_" name ${pair})
+    string(TOUPPER ${name} upper)
+    list(APPEND definitions ROCKET_${upper}=${value})
+  endforeach()
+  set(${out} ${definitions} PARENT_SCOPE)
+endfunction()
+
+rocket_definitions(CORE_DEFINITIONS
+  temperature/derate_start_c temperature/derate_zero_c temperature/rise_shutdown_c_per_s temperature/rise_min_c
+  thrust/slew_up_pct_per_s thrust/slew_down_pct_per_s timing/control_period_ms)
 
 set(PROTOCOL_SOURCES
   ${PROTOCOL_DIR}/frame.c
@@ -126,11 +136,7 @@ target_compile_options(fakes_test PRIVATE ${STRICT_FLAGS})
 add_test(NAME fakes_test COMMAND fakes_test)
 
 set(TASKS_DIR ${REPO_ROOT}/firmware/components/tasks)
-foreach(key tank_g flow_g_per_s_full)
-  string(JSON value GET ${CONFIG_JSON} ${key})
-  string(TOUPPER ${key} upper)
-  list(APPEND TASKS_DEFINITIONS ROCKET_${upper}=${value})
-endforeach()
+rocket_definitions(TASKS_DEFINITIONS fuel/tank_g fuel/flow_g_per_s_full)
 
 add_library(tasks_cov STATIC
   ${TASKS_DIR}/control_logic.c

@@ -60,7 +60,7 @@ static void control_run(void* arg) {
   CHECK(q->cmd_q != NULL);
   TickType_t wake = xTaskGetTickCount();
   for (;;) {
-    vTaskDelayUntil(&wake, pdMS_TO_TICKS(CONFIG_ROCKET_CONTROL_PERIOD_MS));
+    vTaskDelayUntil(&wake, pdMS_TO_TICKS(CONFIG_ROCKET_TIMING_CONTROL_PERIOD_MS));
     control_cycle(q);
   }
 }

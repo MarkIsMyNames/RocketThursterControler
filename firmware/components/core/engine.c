@@ -7,7 +7,7 @@
 
 enum { MS_PER_S = 1000 };
 
-_Static_assert((ENGINE_RISE_WINDOW * ROCKET_CONTROL_PERIOD_MS) == MS_PER_S, "rise window must span 1 s");
+_Static_assert((ENGINE_RISE_WINDOW * ROCKET_TIMING_CONTROL_PERIOD_MS) == MS_PER_S, "rise window must span 1 s");
 
 static void window_clear(engine_t* e) {
   CHECK(e != NULL);
@@ -25,8 +25,8 @@ static bool window_push_rising(engine_t* e, float celsius, uint32_t dt_ms) {
   if (e->count == (uint32_t)ENGINE_RISE_WINDOW) {
     const float elapsed_s = (float)(ENGINE_RISE_WINDOW * dt_ms) / (float)MS_PER_S;
     const float rate = (celsius - e->window[e->head]) / elapsed_s;
-    if (celsius >= (float)ROCKET_RISE_MIN_C) {
-      rising = rate >= (float)ROCKET_RISE_SHUTDOWN_C_PER_S;
+    if (celsius >= (float)ROCKET_TEMPERATURE_RISE_MIN_C) {
+      rising = rate >= (float)ROCKET_TEMPERATURE_RISE_SHUTDOWN_C_PER_S;
     }
   } else {
     e->count++;
@@ -50,7 +50,7 @@ static bool reset_allowed(const engine_t* e, const engine_in_t* in, bool rising)
   CHECK(in != NULL);
   bool allowed = false;
   if (e->off && in->reset_cmd && !in->sensor_fault && !in->valve_locked && in->overtemp_line_clear && !rising &&
-      (in->celsius < (float)ROCKET_DERATE_START_C)) {
+      (in->celsius < (float)ROCKET_TEMPERATURE_DERATE_START_C)) {
     allowed = true;
   }
   return allowed;

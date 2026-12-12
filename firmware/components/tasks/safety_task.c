@@ -28,7 +28,8 @@ static bool safety_hold(TaskHandle_t stats, uint32_t locked_s) {
   CHECK(valve_is_locked());
   vTaskDelay(pdMS_TO_TICKS(ALIVE_PERIOD_MS));
   alive_set(ALIVE_SAFETY);
-  bool unlocked = safety_recheck_due(locked_s, CONFIG_ROCKET_CRITICAL_RECHECK_S) && !overtemp_line_tripped();
+  bool unlocked =
+      safety_recheck_due(locked_s, CONFIG_ROCKET_TEMPERATURE_CRITICAL_RECHECK_S) && !overtemp_line_tripped();
   if (unlocked) {
     valve_unlock();
     /* edges from the locked period are stale; the line is read again after the drain, so none is missed */

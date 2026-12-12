@@ -8,6 +8,42 @@
 enum { PROTO_MAX_POINTS = 128, PROTO_STATS_SAMPLES = 4, PROTO_MAX_FRAME = 390 };
 /* largest datagram the rocket reads, so a SET_PROFILE over PROTO_MAX_FRAME can still be rejected by its ID */
 enum { PROTO_MAX_RX = 512 };
+/* MQTT QoS per frame direction: STATS may be lost; commands and their ACKs are resent by ID, so need at least once */
+enum { PROTO_QOS_TELEMETRY = 0, PROTO_QOS_COMMAND = 1 };
+
+/* field encodings the ground decodes: STATS time in 4 s steps over 11 bits, temperature in 4 °C steps,
+ * thrust in 7 bits, a SET_PROFILE first time in 25 bits of 0.1 s */
+enum {
+  PROTO_DS_PER_S = 10,
+  PROTO_FRAME_TIME_STEP_S = 4,
+  PROTO_TIME_4S_BITS = 11,
+  PROTO_TEMP_STEP_C = 4,
+  PROTO_THRUST_BITS = 7,
+  PROTO_FIRST_TIME_BITS = 25
+};
+
+/* STATS sample flag bits */
+enum { PROTO_FLAG_LOW_FUEL = 1, PROTO_FLAG_NO_PROFILE = 2, PROTO_FLAG_SENSOR_FAULT = 4 };
+
+/* DIAG reset reason, numbered as ESP-IDF's esp_reset_reason_t; stats_task.c checks each value */
+enum {
+  PROTO_RESET_UNKNOWN,
+  PROTO_RESET_POWERON,
+  PROTO_RESET_EXT,
+  PROTO_RESET_SW,
+  PROTO_RESET_PANIC,
+  PROTO_RESET_INT_WDT,
+  PROTO_RESET_TASK_WDT,
+  PROTO_RESET_WDT,
+  PROTO_RESET_DEEPSLEEP,
+  PROTO_RESET_BROWNOUT,
+  PROTO_RESET_SDIO,
+  PROTO_RESET_USB,
+  PROTO_RESET_JTAG,
+  PROTO_RESET_EFUSE,
+  PROTO_RESET_PWR_GLITCH,
+  PROTO_RESET_CPU_LOCKUP
+};
 
 typedef enum {
   FRAME_STATS,

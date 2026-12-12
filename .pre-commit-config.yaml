@@ -78,7 +78,9 @@ repos:
           idf_python=$(ls -d ~/.espressif/python_env/idf${minor}_py*_env | tail -n 1)/bin/python;
           "$idf_python" ~/esp/esp-idf/tools/idf.py -C firmware -B build/flight build;
           "$idf_python" ~/esp/esp-idf/tools/idf.py -C firmware -B build/bench -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.local;sdkconfig.bench" build;
-          tools/tidy_drivers.sh; fi'
+          IDF_PATH=~/esp/esp-idf uv run --project tools python tools/gen_clangd_db.py;
+          tidy=$(find ~/.espressif/tools/esp-clang -path "*/esp-clang/bin/clang-tidy" -type f | sort | tail -n 1);
+          jq -r ".[].file" build/tidy-drivers/compile_commands.json | xargs -r "$tidy" -p build/tidy-drivers --quiet --warnings-as-errors="*"; fi'
         language: system
         pass_filenames: false
         always_run: true

@@ -12,9 +12,9 @@ LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
 
 
 class SampleFlag(IntFlag):
-    LOW_FUEL = 1
-    NO_PROFILE = 2
-    SENSOR_FAULT = 4
+    LOW_FUEL = lib.PROTO_FLAG_LOW_FUEL
+    NO_PROFILE = lib.PROTO_FLAG_NO_PROFILE
+    SENSOR_FAULT = lib.PROTO_FLAG_SENSOR_FAULT
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,40 +137,45 @@ class ProtocolLib:
                 body.reset.id = frame.reset_id
 
     @staticmethod
-    def _read(native: "NativeFrame") -> Frame:
+    def _read(native: "NativeFrame") -> Frame | None:
         body: FrameBody = native.body
-        frame_type: int = native.type
-        if frame_type == lib.FRAME_STATS:
-            return StatsFrame(
-                time_4s=body.stats.time_4s,
-                flight=body.stats.flight,
-                samples=tuple(
-                    StatsSample(
-                        thrust_pct=slot.thrust,
-                        temp_4c=slot.temp_q,
-                        fuel_left_pct=slot.fuel,
-                        flags=SampleFlag(slot.flags),
-                    )
-                    for slot in body.stats.s
-                ),
-            )
-        if frame_type == lib.FRAME_PROFILE_ACK:
-            return ProfileAck(
-                command_id=body.profile_ack.id,
-                accepted=body.profile_ack.accepted,
-                points_minus_1=body.profile_ack.points_minus_1,
-            )
-        if frame_type == lib.FRAME_RESET_ACK:
-            return ResetAck(reset_id=body.reset_ack.id)
-        if frame_type == lib.FRAME_DIAG:
-            return DiagFrame(reason=body.diag.reason)
-        if frame_type == lib.FRAME_SET_PROFILE:
-            profile: SetProfileBody = body.set_profile
-            return SetProfile(
-                command_id=profile.id,
-                points=tuple(
-                    ProfilePoint(time_ds=profile.time[index], thrust_pct=profile.thrust[index])
-                    for index in range(profile.count)
-                ),
-            )
-        return Reset(reset_id=body.reset.id)
+        frame: Frame | None = None
+        match native.type:
+            case lib.FRAME_STATS:
+                frame = StatsFrame(
+                    time_4s=body.stats.time_4s,
+                    flight=body.stats.flight,
+                    samples=tuple(
+                        StatsSample(
+                            thrust_pct=slot.thrust,
+                            temp_4c=slot.temp_q,
+                            fuel_left_pct=slot.fuel,
+                            flags=SampleFlag(slot.flags),
+                        )
+                        for slot in body.stats.s
+                    ),
+                )
+            case lib.FRAME_PROFILE_ACK:
+                frame = ProfileAck(
+                    command_id=body.profile_ack.id,
+                    accepted=body.profile_ack.accepted,
+                    points_minus_1=body.profile_ack.points_minus_1,
+                )
+            case lib.FRAME_RESET_ACK:
+                frame = ResetAck(reset_id=body.reset_ack.id)
+            case lib.FRAME_DIAG:
+                frame = DiagFrame(reason=body.diag.reason)
+            case lib.FRAME_SET_PROFILE:
+                profile: SetProfileBody = body.set_profile
+                frame = SetProfile(
+                    command_id=profile.id,
+                    points=tuple(
+                        ProfilePoint(time_ds=profile.time[index], thrust_pct=profile.thrust[index])
+                        for index in range(profile.count)
+                    ),
+                )
+            case lib.FRAME_RESET:
+                frame = Reset(reset_id=body.reset.id)
+            case unknown_type:
+                LOGGER.error("Dropped frame of unknown type %d", unknown_type)
+        return frame

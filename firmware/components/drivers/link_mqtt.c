@@ -166,7 +166,7 @@ static bool on_mqtt_event(MQTTContext_t* ctx, MQTTPacketInfo_t* packet, MQTTDese
 
 /* mqtt://<IPv4>[:port] from Kconfig; an IP literal, so no DNS lookup can block the link task */
 static bool parse_broker_uri(void) {
-  static const char BROKER_URI[] = CONFIG_ROCKET_BROKER_URI;
+  static const char BROKER_URI[] = CONFIG_ROCKET_MQTT_BROKER_URI;
   static const char URI_SCHEME[] = "mqtt";
   static const uint16_t DEFAULT_PORT = 1883U;
   static const uint32_t REQUIRED_FIELDS = (1U << (unsigned)UF_SCHEMA) | (1U << (unsigned)UF_HOST);
@@ -210,9 +210,9 @@ static bool join_name(char* out, const char* prefix, size_t prefix_len, const ch
 }
 
 static bool build_names(void) {
-  static const char TOPIC_PREFIX[] = CONFIG_ROCKET_TOPIC_PREFIX;
-  static const char DOWN_SUFFIX[] = "/down";
-  static const char UP_SUFFIX[] = "/up";
+  static const char TOPIC_PREFIX[] = CONFIG_ROCKET_MQTT_TOPIC_PREFIX;
+  static const char DOWN_SUFFIX[] = "/" CONFIG_ROCKET_MQTT_DOWN_TOPIC;
+  static const char UP_SUFFIX[] = "/" CONFIG_ROCKET_MQTT_UP_TOPIC;
   static const char CLIENT_SUFFIX[] = "-rocket";
   _Static_assert(sizeof(TOPIC_PREFIX) > 1U, "topic_prefix must not be empty");
   _Static_assert(sizeof(TOPIC_PREFIX) < (size_t)TOPIC_BYTES, "topic_prefix must fit a topic");
@@ -268,8 +268,9 @@ static bool mqtt_session(void) {
                                   .passwordLength = strnlen(MQTT_PASSWORD, sizeof(MQTT_PASSWORD))};
   bool session_present = false;
   bool ready = MQTT_Connect(&state.mqtt, &info, NULL, CONNACK_TIMEOUT_MS, &session_present, NULL, NULL) == MQTTSuccess;
-  const MQTTSubscribeInfo_t sub = {
-      .qos = MQTTQoS1, .pTopicFilter = state.topic_up, .topicFilterLength = (uint16_t)state.topic_up_len};
+  const MQTTSubscribeInfo_t sub = {.qos = (MQTTQoS_t)PROTO_QOS_COMMAND,
+                                   .pTopicFilter = state.topic_up,
+                                   .topicFilterLength = (uint16_t)state.topic_up_len};
   if (ready) {
     state.suback_pending = true;
     state.suback_ok = false;
@@ -322,7 +323,7 @@ bool link_send(const uint8_t* buf, size_t len) {
   CHECK(buf != NULL);
   CHECK(len <= PROTO_MAX_FRAME);
   bool sent = ensure_connected();
-  const MQTTPublishInfo_t pub = {.qos = MQTTQoS0,
+  const MQTTPublishInfo_t pub = {.qos = (MQTTQoS_t)PROTO_QOS_TELEMETRY,
                                  .pTopicName = state.topic_down,
                                  .topicNameLength = strnlen(state.topic_down, sizeof(state.topic_down)),
                                  .pPayload = buf,

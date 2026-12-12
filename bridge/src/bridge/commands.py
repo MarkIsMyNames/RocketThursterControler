@@ -7,6 +7,7 @@ from typing import Annotated, Final, Literal, Protocol, Self, override
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
+from bridge._protocol import lib
 from bridge.codec import (
     EncodeError,
     Frame,
@@ -22,11 +23,11 @@ from bridge.state import IdState
 
 LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
 DEFAULT_RESEND_S: Final[float] = 0.5
-TENTHS_PER_SECOND: Final[int] = 10
-MAX_POINTS: Final[int] = 128
-MAX_FIRST_TIME_S: Final[Decimal] = Decimal(1 << 25) / TENTHS_PER_SECOND
+TENTHS_PER_SECOND: Final[int] = lib.PROTO_DS_PER_S
+MAX_POINTS: Final[int] = lib.PROTO_MAX_POINTS
+MAX_FIRST_TIME_S: Final[Decimal] = Decimal(1 << lib.PROTO_FIRST_TIME_BITS) / TENTHS_PER_SECOND
 TIME_STEP_S: Final[Decimal] = Decimal("0.1")
-MAX_THRUST_FIELD: Final[int] = (1 << 7) - 1
+MAX_THRUST_FIELD: Final[int] = (1 << lib.PROTO_THRUST_BITS) - 1
 
 
 class Clock(Protocol):

@@ -7,16 +7,17 @@
 
 enum { MS_PER_S = 1000 };
 
-_Static_assert(ROCKET_DERATE_START_C < ROCKET_DERATE_ZERO_C, "derate must start below where it reaches 0 %");
+_Static_assert(ROCKET_TEMPERATURE_DERATE_START_C < ROCKET_TEMPERATURE_DERATE_ZERO_C,
+               "derate must start below where it reaches 0 %");
 
 uint8_t thrust_max_from_temp(float celsius) {
   CHECK(isnan(celsius) == 0);
   uint8_t max = THRUST_PCT_MAX;
-  if (celsius >= (float)ROCKET_DERATE_ZERO_C) {
+  if (celsius >= (float)ROCKET_TEMPERATURE_DERATE_ZERO_C) {
     max = 0U;
-  } else if (celsius > (float)ROCKET_DERATE_START_C) {
-    const float span = (float)ROCKET_DERATE_ZERO_C - (float)ROCKET_DERATE_START_C;
-    max = (uint8_t)(((float)THRUST_PCT_MAX * ((float)ROCKET_DERATE_ZERO_C - celsius)) / span);
+  } else if (celsius > (float)ROCKET_TEMPERATURE_DERATE_START_C) {
+    const float span = (float)ROCKET_TEMPERATURE_DERATE_ZERO_C - (float)ROCKET_TEMPERATURE_DERATE_START_C;
+    max = (uint8_t)(((float)THRUST_PCT_MAX * ((float)ROCKET_TEMPERATURE_DERATE_ZERO_C - celsius)) / span);
   } else {
     max = THRUST_PCT_MAX;
   }
@@ -60,10 +61,11 @@ uint8_t thrust_slew(slew_t* s, uint8_t wanted, uint32_t dt_ms) {
   if (s->actual == wanted) {
     s->carry = 0U;
   } else if (wanted > s->actual) {
-    s->actual = (uint8_t)(s->actual + slew_advance(s, ROCKET_SLEW_UP_PCT_PER_S, (uint32_t)(wanted - s->actual), dt_ms));
-  } else {
     s->actual =
-        (uint8_t)(s->actual - slew_advance(s, ROCKET_SLEW_DOWN_PCT_PER_S, (uint32_t)(s->actual - wanted), dt_ms));
+        (uint8_t)(s->actual + slew_advance(s, ROCKET_THRUST_SLEW_UP_PCT_PER_S, (uint32_t)(wanted - s->actual), dt_ms));
+  } else {
+    s->actual = (uint8_t)(s->actual -
+                          slew_advance(s, ROCKET_THRUST_SLEW_DOWN_PCT_PER_S, (uint32_t)(s->actual - wanted), dt_ms));
   }
   return s->actual;
 }

@@ -12,14 +12,14 @@ Steps a change needs that the code, README and skills don't teach.
 
 ## Target-only code
 
-- Anything under `firmware/components/drivers`, `firmware/components/tasks` and `firmware/main` can't be linted by the host clang. Build `build/flight` and `build/bench` first, then run `tools/tidy_drivers.sh` (needs `jq`, the xtensa gcc on `PATH`, `IDF_PATH`, and esp-clang from `idf_tools.py install esp-clang`).
+- Anything under `firmware/components/drivers`, `firmware/components/tasks` and `firmware/main` can't be linted by the host clang. Build `build-host`, `build/flight` and `build/bench` first; `tools/gen_clangd_db.py` (xtensa gcc on `PATH`, `IDF_PATH`; folders and flags under `clangd` in `config.json`) then writes `build/tidy-drivers`, which the pre-commit `types` hook lints with esp-clang's clang-tidy (`idf_tools.py install esp-clang`, and `jq`).
 - The pre-commit `types` hook pins the IDF version (`idf_version=`), which Renovate bumps with the CI image; it fails until `~/esp/esp-idf` is checked out at that tag, and finds the matching `~/.espressif/python_env/idf<major.minor>_py*_env` itself.
 
 ## Config changes
 
-- A new `config.json` key needs three edits or the build and the bridge fail on an unknown or missing key: the model in `bridge/src/bridge/config.py`, an entry in `firmware/Kconfig`, and (if host tests use it) the key list in `firmware/test/CMakeLists.txt`.
+- A new `config.json` key needs three edits or the build and the bridge fail on an unknown or missing key: the group's model in `bridge/src/bridge/config.py`, an entry in `firmware/Kconfig` named `ROCKET_<GROUP>_<KEY>` (markcom.kconfig flattens the nesting that way), and (if host tests use it) a `group/key` in a `rocket_definitions` call in `firmware/test/CMakeLists.txt`.
 - After changing `firmware/components/protocol`, rebuild `build-host` and rerun `uv run python src/bridge/build_cffi.py ../config.json` in `bridge/`; the bridge tests load the stale binding otherwise.
-- A config key also appears in the golden output in `tools/gen_config_test.py`; markcom's own keys (`log_level`) are not passed to Kconfig.
+- markcom's own config keys (`log_level`) are not passed to Kconfig.
 - Edit the timing figures in the README when a task's period, priority or core changes.
 
 ## NASA and MISRA rules

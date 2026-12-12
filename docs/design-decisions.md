@@ -100,7 +100,7 @@ Points that have passed are dropped, and a new upload replaces everything from i
 Heating at 50 °C/s or more near operating temperature means something has gone wrong, so the engine shuts off instead of just reducing thrust. The rate is measured over the last second, because a rate from single 10 ms readings is mostly noise and would shut the engine off at random. It only applies from 450 °C, so the fast heating at ignition never trips it.
 
 ## Small protocol
-Sending data to and from space is slow and costly, so every field uses the fewest bits that do the job and frames have only 3 bytes of overhead. A statistics frame carries 4 samples in 17 bytes. It leaves out anything the ground already knows, such as commanded thrust. Timing is estimated, and per-task CPU load for the slides comes from a bench build over the rocket's USB console, so none of it is sent over the link or built into flight firmware. Thrust uses 1 % steps in 7 bits. Every frame still has a CRC16, because a corrupted thrust command is dangerous.
+Sending data to and from space is slow and costly, so every field uses the fewest bits that do the job and frames have only 3 bytes of overhead. A statistics frame carries 4 samples in 17 bytes. It leaves out anything the ground already knows, such as commanded thrust. Timing is estimated from the code, so none of it is sent over the link. Thrust uses 1 % steps in 7 bits. Every frame still has a CRC16, because a corrupted thrust command is dangerous.
 
 ## CRC16, not CRC8
 Commands set thrust, and frames are up to 390 bytes. CRC8 misses too many errors at that length, and a corrupted thrust command is dangerous.
@@ -123,8 +123,8 @@ An empty profile means abort, so there's no separate ABORT. DIAG only carries th
 ## Credentials come from .env at build time
 Credentials live in a git-ignored `.env`, like the ground bridge's. A small build script loads it with markcom, so it's validated the same way, and turns it into compile-time settings. The firmware never parses files at run time. A radio deployment needs no Wi-Fi credentials on the rocket.
 
-## Timing estimated; only CPU load measured, in a bench build
-Worst-case times and deadlines come from a response-time analysis estimated from the code, filled in in the README. The slides need per-task CPU load from `vTaskGetRunTimeStats()`, which only the running board can give, so a bench build prints it. CMake picks a real or empty timing file from a Kconfig switch, so flight builds contain no timing code, without using `#if` (NASA rule 8).
+## Timing estimated from the code
+Worst-case times and deadlines come from a response-time analysis estimated from the code, filled in in the README.
 
 ## Watchdog timing
 The supervisor blocks until every task has set its alive bit (L12 pattern), with a 1.5 s timeout inside the 2 s watchdog. Each task sets its bit at its own natural rate, so nothing has to report in extra often; a stuck task means the wait times out, the watchdog isn't fed and the board reboots.

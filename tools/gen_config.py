@@ -1,32 +1,38 @@
 """Writes firmware/sdkconfig.defaults.local from config.json and .env.
 
 Run from the repo root (CMake does this at configure time):
-uv run --project tools python tools/gen_config.py config.json firmware/sdkconfig.defaults.local
+uv run --project tools python tools/gen_config.py
 """
 
-import argparse
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from bridge.config import RocketConfig, RocketSecrets
-from markcom.kconfig import write_kconfig_defaults
+from markcom.kconfig import render_kconfig_defaults
 from markcom.runner import run
 
+if TYPE_CHECKING:
+    from pydantic import BaseModel
+
 KCONFIG_PREFIX: Final[str] = "ROCKET_"
+CONFIG_PATH: Final[Path] = Path("config.json")
+OUT_PATH: Final[Path] = Path("firmware/sdkconfig.defaults.local")
+# editor tooling, never built into the rocket; its lists and pattern aren't Kconfig types either
+NOT_FOR_ROCKET: Final[frozenset[str]] = frozenset({"log_level", "clangd"})
 
 
-def main(config: Path, out: Path) -> None:
-    run(
-        lambda rocket, secrets: write_kconfig_defaults(out, KCONFIG_PREFIX, [rocket, secrets]),
-        config,
-        RocketConfig,
-        RocketSecrets,
+def write_defaults(rocket: RocketConfig, secrets: RocketSecrets) -> None:
+    groups: list[tuple[str, BaseModel]] = [
+        (name, getattr(rocket, name))
+        for name in type(rocket).model_fields
+        if name not in NOT_FOR_ROCKET
+    ]
+    text: str = "".join(
+        render_kconfig_defaults(f"{KCONFIG_PREFIX}{name.upper()}_", [group])
+        for name, group in groups
     )
+    OUT_PATH.write_text(text + render_kconfig_defaults(KCONFIG_PREFIX, [secrets]), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    parser: argparse.ArgumentParser = argparse.ArgumentParser()
-    parser.add_argument("config", type=Path)
-    parser.add_argument("out", type=Path)
-    arguments: argparse.Namespace = parser.parse_args()
-    main(arguments.config, arguments.out)
+    run(write_defaults, CONFIG_PATH, RocketConfig, RocketSecrets)

@@ -7,18 +7,12 @@ from typing import Final, Protocol, Self, override
 
 import aiomqtt
 
+from bridge._protocol import lib
 from bridge.commands import Clock
-from bridge.config import BridgeSecrets, RocketConfig
+from bridge.config import BridgeSecrets, Mqtt, RocketConfig
 from bridge.link import RocketLink
 
 LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
-QOS_AT_MOST_ONCE: Final[int] = 0
-QOS_AT_LEAST_ONCE: Final[int] = 1
-DOWN_TOPIC: Final[str] = "down"
-UP_TOPIC: Final[str] = "up"
-CMD_TOPIC: Final[str] = "cmd"
-STATS_TOPIC: Final[str] = "stats"
-DIAG_TOPIC: Final[str] = "diag"
 CLIENT_ID_SUFFIX: Final[str] = "-bridge"
 
 
@@ -53,10 +47,10 @@ class AiomqttSession(MqttSession):
             yield message.topic.value, message.payload
 
 
-def aiomqtt_connect(cfg: RocketConfig, secrets: BridgeSecrets) -> Connect:
+def aiomqtt_connect(config: RocketConfig, secrets: BridgeSecrets) -> Connect:
     host: str
     port: int
-    host, port = cfg.broker_address()
+    host, port = config.mqtt.broker_address()
 
     @asynccontextmanager
     async def connect() -> AsyncGenerator[MqttSession]:
@@ -65,8 +59,8 @@ def aiomqtt_connect(cfg: RocketConfig, secrets: BridgeSecrets) -> Connect:
             port,
             username=secrets.mqtt_user.get_secret_value(),
             password=secrets.mqtt_password.get_secret_value(),
-            identifier=cfg.topic_prefix + CLIENT_ID_SUFFIX,
-            keepalive=cfg.mqtt_keepalive_s,
+            identifier=config.mqtt.topic_prefix + CLIENT_ID_SUFFIX,
+            keepalive=config.mqtt.keepalive_s,
         ) as client:
             yield AiomqttSession(client)
 
@@ -74,9 +68,9 @@ def aiomqtt_connect(cfg: RocketConfig, secrets: BridgeSecrets) -> Connect:
 
 
 class MqttRocketLink(RocketLink):
-    def __init__(self, cfg: RocketConfig, connect: Connect, clock: Clock) -> None:
-        self._prefix: str = cfg.topic_prefix
-        self._reconnect_s: int = cfg.mqtt_reconnect_s
+    def __init__(self, config: RocketConfig, connect: Connect, clock: Clock) -> None:
+        self._mqtt: Mqtt = config.mqtt
+        self._reconnect_s: int = config.mqtt.reconnect_s
         self._connect: Connect = connect
         self._clock: Clock = clock
         self._session: MqttSession | None = None
@@ -100,7 +94,7 @@ class MqttRocketLink(RocketLink):
 
     @override
     async def send(self, frame: bytes) -> None:
-        await self._publish(UP_TOPIC, frame, QOS_AT_LEAST_ONCE)
+        await self._publish(self._mqtt.up_topic, frame, lib.PROTO_QOS_COMMAND)
 
     @override
     def receive(self) -> AsyncIterator[bytes]:
@@ -110,10 +104,10 @@ class MqttRocketLink(RocketLink):
         return self._drain(self._commands)
 
     async def publish_json(self, topic: str, payload: bytes) -> None:
-        await self._publish(topic, payload, QOS_AT_MOST_ONCE)
+        await self._publish(topic, payload, lib.PROTO_QOS_TELEMETRY)
 
     def _topic(self, name: str) -> str:
-        return f"{self._prefix}/{name}"
+        return f"{self._mqtt.topic_prefix}/{name}"
 
     async def _publish(self, name: str, payload: bytes, qos: int) -> None:
         # the command resend loop covers frames skipped while disconnected
@@ -138,16 +132,16 @@ class MqttRocketLink(RocketLink):
 
     async def _serve(self, session: MqttSession) -> None:
         LOGGER.info("Connected to broker; subscribing")
-        await session.subscribe(self._topic(DOWN_TOPIC), QOS_AT_MOST_ONCE)
-        await session.subscribe(self._topic(CMD_TOPIC), QOS_AT_LEAST_ONCE)
+        await session.subscribe(self._topic(self._mqtt.down_topic), lib.PROTO_QOS_TELEMETRY)
+        await session.subscribe(self._topic(self._mqtt.cmd_topic), lib.PROTO_QOS_COMMAND)
         self._session = session
         async for topic, payload in session.messages():
             self._on_message(topic, payload)
 
     def _on_message(self, topic: str, payload: bytes) -> None:
         queue: asyncio.Queue[bytes] | None = {
-            self._topic(DOWN_TOPIC): self._down,
-            self._topic(CMD_TOPIC): self._commands,
+            self._topic(self._mqtt.down_topic): self._down,
+            self._topic(self._mqtt.cmd_topic): self._commands,
         }.get(topic)
         if queue is None:
             LOGGER.warning("Ignored message on topic %s", topic)

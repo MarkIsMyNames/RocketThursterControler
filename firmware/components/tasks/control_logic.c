@@ -9,11 +9,11 @@
 #include "thrust.h"
 #include "valve.h"
 
-enum { MS_PER_S = 1000, PROFILE_ID_BITS = 16, CYCLES_PER_SUMMARY = MS_PER_S / ROCKET_CONTROL_PERIOD_MS };
+enum { MS_PER_S = 1000, PROFILE_ID_BITS = 16, CYCLES_PER_SUMMARY = MS_PER_S / ROCKET_TIMING_CONTROL_PERIOD_MS };
 
-_Static_assert((CYCLES_PER_SUMMARY * ROCKET_CONTROL_PERIOD_MS) == MS_PER_S, "summary must come every 1 s");
+_Static_assert((CYCLES_PER_SUMMARY * ROCKET_TIMING_CONTROL_PERIOD_MS) == MS_PER_S, "summary must come every 1 s");
 
-static const float TANK_G = (float)ROCKET_TANK_G;
+static const float TANK_G = (float)ROCKET_FUEL_TANK_G;
 
 /* the points accepted before a reboot aren't kept, so a repeat of the last ID reports accepted with 0 points */
 void control_init(control_t* c, profile_t* live, const store_data_t* saved, const command_ids_t* ids) {
@@ -95,7 +95,7 @@ static void control_summarise(control_t* c, bool sensor_fault, uint8_t thrust, s
 }
 
 bool control_step(control_t* c, bool overtemp_line_clear, status_summary_t* summary) {
-  static const float FLOW_G_PER_S = (float)ROCKET_FLOW_G_PER_S_FULL;
+  static const float FLOW_G_PER_S = (float)ROCKET_FUEL_FLOW_G_PER_S_FULL;
   CHECK((c != NULL) && (summary != NULL));
   /* either line state is valid */
   (void)overtemp_line_clear;
@@ -112,13 +112,13 @@ bool control_step(control_t* c, bool overtemp_line_clear, status_summary_t* summ
                     .overtemp_line_clear = overtemp_line_clear,
                     .abort_cmd = c->abort_pending,
                     .reset_cmd = c->reset_pending,
-                    .dt_ms = ROCKET_CONTROL_PERIOD_MS};
+                    .dt_ms = ROCKET_TIMING_CONTROL_PERIOD_MS};
   in.profile_target = profile_target_at(c->live, mission_clock_now_ds(), &in.has_profile_point);
   c->abort_pending = false;
   c->reset_pending = false;
   const engine_out_t out = engine_step(&c->engine, &in);
   valve_set(out.thrust_pct);
-  fuel_step(&c->fuel, out.thrust_pct, FLOW_G_PER_S, ROCKET_CONTROL_PERIOD_MS);
+  fuel_step(&c->fuel, out.thrust_pct, FLOW_G_PER_S, ROCKET_TIMING_CONTROL_PERIOD_MS);
   c->cycles = (c->cycles + 1U) % (uint32_t)CYCLES_PER_SUMMARY;
   const bool summarised = c->cycles == 0U;
   if (summarised) {

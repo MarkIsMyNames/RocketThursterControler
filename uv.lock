@@ -722,8 +722,8 @@ wheels = [
 
 [[package]]
 name = "markcom"
-version = "0.11.0"
-source = { git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.11.0#81ef7fac66cf762a6ac5b49824946437ecdd2905" }
+version = "0.12.0"
+source = { git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.12.0#47b6ed2a22bc61c7a4eb558f155c90b3bd5a0cac" }
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -1311,7 +1311,7 @@ dev = [
 requires-dist = [
     { name = "aiomqtt", specifier = ">=2.4" },
     { name = "cffi", specifier = ">=2.0" },
-    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.11.0" },
+    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.12.0" },
     { name = "pydantic", specifier = ">=2.12" },
 ]
 
@@ -1348,7 +1348,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "markcom", extras = ["critical"], git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.11.0" }]
+requires-dist = [{ name = "markcom", extras = ["critical"], git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.12.0" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1383,7 +1383,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.11.0" },
+    { name = "markcom", git = "https://github.com/MarkIsMyNames/markcom?subdirectory=markcom&tag=markcom-v0.12.0" },
     { name = "rocket-bridge", editable = "bridge" },
 ]
 
