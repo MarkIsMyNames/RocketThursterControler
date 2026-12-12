@@ -13,8 +13,6 @@ from bridge.config import BridgeSecrets, RocketConfig
 from bridge.link import RocketLink
 
 LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
-TELEMETRY_QOS: Final[int] = lib.PROTO_QOS_TELEMETRY
-COMMAND_QOS: Final[int] = lib.PROTO_QOS_COMMAND
 DOWN_TOPIC: Final[str] = "down"
 UP_TOPIC: Final[str] = "up"
 CMD_TOPIC: Final[str] = "cmd"
@@ -101,7 +99,7 @@ class MqttRocketLink(RocketLink):
 
     @override
     async def send(self, frame: bytes) -> None:
-        await self._publish(UP_TOPIC, frame, COMMAND_QOS)
+        await self._publish(UP_TOPIC, frame, lib.PROTO_QOS_COMMAND)
 
     @override
     def receive(self) -> AsyncIterator[bytes]:
@@ -111,7 +109,7 @@ class MqttRocketLink(RocketLink):
         return self._drain(self._commands)
 
     async def publish_json(self, topic: str, payload: bytes) -> None:
-        await self._publish(topic, payload, TELEMETRY_QOS)
+        await self._publish(topic, payload, lib.PROTO_QOS_TELEMETRY)
 
     def _topic(self, name: str) -> str:
         return f"{self._prefix}/{name}"
@@ -139,8 +137,8 @@ class MqttRocketLink(RocketLink):
 
     async def _serve(self, session: MqttSession) -> None:
         LOGGER.info("Connected to broker; subscribing")
-        await session.subscribe(self._topic(DOWN_TOPIC), TELEMETRY_QOS)
-        await session.subscribe(self._topic(CMD_TOPIC), COMMAND_QOS)
+        await session.subscribe(self._topic(DOWN_TOPIC), lib.PROTO_QOS_TELEMETRY)
+        await session.subscribe(self._topic(CMD_TOPIC), lib.PROTO_QOS_COMMAND)
         self._session = session
         async for topic, payload in session.messages():
             self._on_message(topic, payload)
