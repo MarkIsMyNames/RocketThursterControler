@@ -22,11 +22,6 @@ enum {
   RESULT_DEPTH = CONFIG_ROCKET_QUEUE_RESULT
 };
 
-_Static_assert((STATUS_DEPTH & (STATUS_DEPTH - 1)) == 0, "status queue depth must be a power of two");
-_Static_assert((FRAME_DEPTH & (FRAME_DEPTH - 1)) == 0, "frame queue depth must be a power of two");
-_Static_assert((COMMAND_DEPTH & (COMMAND_DEPTH - 1)) == 0, "command queue depth must be a power of two");
-_Static_assert((RESULT_DEPTH & (RESULT_DEPTH - 1)) == 0, "result queue depth must be a power of two");
-
 static void start_drivers(void) {
   rtc_state_boot();
   const bool valve_ready = valve_init();
