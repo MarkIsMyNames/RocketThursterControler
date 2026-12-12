@@ -9,9 +9,9 @@ from markcom.runner import run
 
 from bridge.codec import DiagFrame, Frame, ProfileAck, ProtocolLib, ResetAck, StatsFrame
 from bridge.commands import Clock, CommandSender, SystemClock
-from bridge.config import BridgeSecrets, RocketConfig
+from bridge.config import BridgeSecrets, Mqtt, RocketConfig
 from bridge.convert import TimeUnwrapper, diag_to_json, stats_to_json
-from bridge.mqtt_link import DIAG_TOPIC, STATS_TOPIC, Connect, MqttRocketLink, aiomqtt_connect
+from bridge.mqtt_link import Connect, MqttRocketLink, aiomqtt_connect
 from bridge.state import IdState
 
 LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
@@ -20,7 +20,10 @@ MS_PER_SECOND: Final[int] = 1000
 
 
 class Bridge:
-    def __init__(self, link: MqttRocketLink, sender: CommandSender, clock: Clock) -> None:
+    def __init__(
+        self, link: MqttRocketLink, sender: CommandSender, clock: Clock, mqtt: Mqtt
+    ) -> None:
+        self._mqtt: Mqtt = mqtt
         self._link: MqttRocketLink = link
         self._sender: CommandSender = sender
         self._clock: Clock = clock
@@ -49,10 +52,10 @@ class Bridge:
         match frame:
             case StatsFrame():
                 for sample in stats_to_json(frame, self._unwrap, self._clock.now()):
-                    await self._publish(STATS_TOPIC, sample)
+                    await self._publish(self._mqtt.stats_topic, sample)
             case DiagFrame():
                 self._unwrap.on_diag(frame)
-                await self._publish(DIAG_TOPIC, diag_to_json(frame, self._clock.now()))
+                await self._publish(self._mqtt.diag_topic, diag_to_json(frame, self._clock.now()))
             case ProfileAck() | ResetAck():
                 self._sender.on_ack(frame)
             case _:
@@ -73,7 +76,7 @@ async def run_bridge(
         ) as sender,
         asyncio.TaskGroup() as group,
     ):
-        bridge: Bridge = Bridge(link, sender, clock)
+        bridge: Bridge = Bridge(link, sender, clock, config.mqtt)
         group.create_task(bridge.pump_down(lib))
         group.create_task(bridge.pump_commands())
 

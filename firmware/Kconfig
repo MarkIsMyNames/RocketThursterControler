@@ -100,6 +100,21 @@ config ROCKET_MQTT_BROKER_URI
 config ROCKET_MQTT_TOPIC_PREFIX
     string "mqtt.topic_prefix"
 
+config ROCKET_MQTT_DOWN_TOPIC
+    string "mqtt.down_topic"
+
+config ROCKET_MQTT_UP_TOPIC
+    string "mqtt.up_topic"
+
+config ROCKET_MQTT_CMD_TOPIC
+    string "mqtt.cmd_topic"
+
+config ROCKET_MQTT_STATS_TOPIC
+    string "mqtt.stats_topic"
+
+config ROCKET_MQTT_DIAG_TOPIC
+    string "mqtt.diag_topic"
+
 config ROCKET_MQTT_KEEPALIVE_S
     int "mqtt.keepalive_s"
 

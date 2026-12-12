@@ -9,15 +9,10 @@ import aiomqtt
 
 from bridge._protocol import lib
 from bridge.commands import Clock
-from bridge.config import BridgeSecrets, RocketConfig
+from bridge.config import BridgeSecrets, Mqtt, RocketConfig
 from bridge.link import RocketLink
 
 LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
-DOWN_TOPIC: Final[str] = "down"
-UP_TOPIC: Final[str] = "up"
-CMD_TOPIC: Final[str] = "cmd"
-STATS_TOPIC: Final[str] = "stats"
-DIAG_TOPIC: Final[str] = "diag"
 CLIENT_ID_SUFFIX: Final[str] = "-bridge"
 
 
@@ -74,7 +69,7 @@ def aiomqtt_connect(config: RocketConfig, secrets: BridgeSecrets) -> Connect:
 
 class MqttRocketLink(RocketLink):
     def __init__(self, config: RocketConfig, connect: Connect, clock: Clock) -> None:
-        self._prefix: str = config.mqtt.topic_prefix
+        self._mqtt: Mqtt = config.mqtt
         self._reconnect_s: int = config.mqtt.reconnect_s
         self._connect: Connect = connect
         self._clock: Clock = clock
@@ -99,7 +94,7 @@ class MqttRocketLink(RocketLink):
 
     @override
     async def send(self, frame: bytes) -> None:
-        await self._publish(UP_TOPIC, frame, lib.PROTO_QOS_COMMAND)
+        await self._publish(self._mqtt.up_topic, frame, lib.PROTO_QOS_COMMAND)
 
     @override
     def receive(self) -> AsyncIterator[bytes]:
@@ -112,7 +107,7 @@ class MqttRocketLink(RocketLink):
         await self._publish(topic, payload, lib.PROTO_QOS_TELEMETRY)
 
     def _topic(self, name: str) -> str:
-        return f"{self._prefix}/{name}"
+        return f"{self._mqtt.topic_prefix}/{name}"
 
     async def _publish(self, name: str, payload: bytes, qos: int) -> None:
         # the command resend loop covers frames skipped while disconnected
@@ -137,16 +132,16 @@ class MqttRocketLink(RocketLink):
 
     async def _serve(self, session: MqttSession) -> None:
         LOGGER.info("Connected to broker; subscribing")
-        await session.subscribe(self._topic(DOWN_TOPIC), lib.PROTO_QOS_TELEMETRY)
-        await session.subscribe(self._topic(CMD_TOPIC), lib.PROTO_QOS_COMMAND)
+        await session.subscribe(self._topic(self._mqtt.down_topic), lib.PROTO_QOS_TELEMETRY)
+        await session.subscribe(self._topic(self._mqtt.cmd_topic), lib.PROTO_QOS_COMMAND)
         self._session = session
         async for topic, payload in session.messages():
             self._on_message(topic, payload)
 
     def _on_message(self, topic: str, payload: bytes) -> None:
         queue: asyncio.Queue[bytes] | None = {
-            self._topic(DOWN_TOPIC): self._down,
-            self._topic(CMD_TOPIC): self._commands,
+            self._topic(self._mqtt.down_topic): self._down,
+            self._topic(self._mqtt.cmd_topic): self._commands,
         }.get(topic)
         if queue is None:
             LOGGER.warning("Ignored message on topic %s", topic)

@@ -47,6 +47,11 @@
   "mqtt": {
     "broker_uri": "mqtt://192.0.2.1:1883",
     "topic_prefix": "cs4447/teamX/rocket",
+    "down_topic": "down",
+    "up_topic": "up",
+    "cmd_topic": "cmd",
+    "stats_topic": "stats",
+    "diag_topic": "diag",
     "keepalive_s": 10,
     "reconnect_s": 2,
     "buffer_bytes": 512,

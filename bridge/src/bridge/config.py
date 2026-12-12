@@ -128,6 +128,11 @@ class Sensor(StrictModel):
 class Mqtt(StrictModel):
     broker_uri: BrokerUri
     topic_prefix: NonEmptyText
+    down_topic: NonEmptyText
+    up_topic: NonEmptyText
+    cmd_topic: NonEmptyText
+    stats_topic: NonEmptyText
+    diag_topic: NonEmptyText
     keepalive_s: Seconds
     reconnect_s: Seconds
     buffer_bytes: BufferBytes

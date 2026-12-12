@@ -115,7 +115,7 @@ FLIGHT is never cleared by the firmware. Once it is saved, every boot reports FL
 
 ### Bridge
 
-`uv run bridge` (from the repository root) subscribes to `<topic_prefix>/down`, publishes JSON on `<topic_prefix>/stats` and `<topic_prefix>/diag`, and takes JSON commands from `<topic_prefix>/cmd`. It assigns each command an ID, publishes it on `<topic_prefix>/up` and resends it every 500 ms until the rocket acknowledges it. It survives broker disconnects.
+`uv run bridge` (from the repository root) subscribes to `<topic_prefix>/<down_topic>`, publishes JSON on the `stats_topic` and `diag_topic` topics, and takes JSON commands from `cmd_topic` (all under `mqtt` in `config.json`, default `down`, `stats`, `diag`, `cmd`). It assigns each command an ID, publishes it on `up_topic` and resends it every 500 ms until the rocket acknowledges it. It survives broker disconnects.
 
 Send a command from any MQTT client, for example:
 

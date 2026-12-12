@@ -211,8 +211,8 @@ static bool join_name(char* out, const char* prefix, size_t prefix_len, const ch
 
 static bool build_names(void) {
   static const char TOPIC_PREFIX[] = CONFIG_ROCKET_MQTT_TOPIC_PREFIX;
-  static const char DOWN_SUFFIX[] = "/down";
-  static const char UP_SUFFIX[] = "/up";
+  static const char DOWN_SUFFIX[] = "/" CONFIG_ROCKET_MQTT_DOWN_TOPIC;
+  static const char UP_SUFFIX[] = "/" CONFIG_ROCKET_MQTT_UP_TOPIC;
   static const char CLIENT_SUFFIX[] = "-rocket";
   _Static_assert(sizeof(TOPIC_PREFIX) > 1U, "topic_prefix must not be empty");
   _Static_assert(sizeof(TOPIC_PREFIX) < (size_t)TOPIC_BYTES, "topic_prefix must fit a topic");
