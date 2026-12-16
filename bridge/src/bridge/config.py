@@ -178,12 +178,15 @@ class RocketConfig(BaseAppConfig):
     clangd: Clangd
 
 
+# .env is shared with the rocket's build, so the bridge accepts the Wi-Fi keys without needing them
 class BridgeSecrets(BaseSecrets):
     mqtt_user: NonEmptySecret
     mqtt_password: NonEmptySecret
+    wifi_ssid: NonEmptySecret | None = None
+    wifi_password: NonEmptySecret | None = None
 
 
-# the rocket also joins Wi-Fi; the bridge doesn't need those credentials
+# the rocket also joins Wi-Fi, so it needs those credentials
 class RocketSecrets(BridgeSecrets):
     wifi_ssid: NonEmptySecret
     wifi_password: NonEmptySecret
