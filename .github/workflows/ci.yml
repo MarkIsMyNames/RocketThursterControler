@@ -112,3 +112,16 @@ jobs:
     uses: MarkIsMyNames/markcom/.github/workflows/versions-unchanged.yml@e565b1cc5c552b06d46b774867c5e715e5dc0226
     permissions:
       contents: read
+
+  # the one check from this file for branch protection to require; list every checking job in needs
+  ci-required:
+    # without always() a failed need skips this job, and a skipped check counts as passed
+    if: always()
+    needs: [python, firmware, security, versions-unchanged]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      # skipped is allowed: versions-unchanged doesn't run on push
+      - name: Fail if any needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
