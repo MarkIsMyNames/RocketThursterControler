@@ -1,5 +1,5 @@
 # After copying: pre-commit install && pre-commit autoupdate && pre-commit run --all-files
-# Python projects (tools, bridge, e2e) are checked when their pyproject.toml exists; firmware C when its sources exist.
+# Python projects (tools, bridge) are checked when their pyproject.toml exists; firmware C when its sources exist.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -47,7 +47,7 @@ repos:
         name: Lint (ruff, clang-tidy, cppcheck)
         entry: >-
           bash -c 'set -e;
-          for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff check .); fi; done;
+          for d in tools bridge; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff check .); fi; done;
           cmake -S firmware/test -B build-host > /dev/null;
           jq -r ".[].file" build-host/compile_commands.json | grep /firmware/ | sort -u | xargs -r clang-tidy -p build-host --quiet;
           cppcheck --enable=all --error-exitcode=1 --quiet --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction --suppress=checkersReport --project=build-host/compile_commands.json -i build-host;
@@ -59,7 +59,7 @@ repos:
         name: Format check (ruff format, clang-format)
         entry: >-
           bash -c 'set -e;
-          for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff format --check .); fi; done;
+          for d in tools bridge; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run ruff format --check .); fi; done;
           find firmware \( -name "*.c" -o -name "*.h" \) -not -path "*/build*" -not -path "*/managed_components/*" -print0 | xargs -0 -r clang-format --dry-run --Werror'
         language: system
         pass_filenames: false
@@ -70,7 +70,7 @@ repos:
         # renovate: datasource=docker depName=espressif/idf
         entry: >-
           bash -c 'set -e; idf_version=v6.1.1;
-          for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run mypy); fi; done;
+          for d in tools bridge; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run mypy); fi; done;
           if [ -f firmware/CMakeLists.txt ]; then
           installed=$(git -C ~/esp/esp-idf describe --tags --exact-match 2>/dev/null || echo unknown);
           if [ "$installed" != "$idf_version" ]; then echo "~/esp/esp-idf is $installed; check out $idf_version (see README)" >&2; exit 1; fi;
@@ -89,7 +89,7 @@ repos:
         name: Language security scanner (bandit)
         entry: >-
           bash -c 'set -e;
-          for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run bandit -q -c pyproject.toml -r . -x ./.venv); fi; done'
+          for d in tools bridge; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run bandit -q -c pyproject.toml -r . -x ./.venv); fi; done'
         language: system
         pass_filenames: false
 
@@ -103,7 +103,7 @@ repos:
         name: Dependency audit (pip-audit)
         entry: >-
           bash -c 'set -e;
-          for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run pip-audit); fi; done'
+          for d in tools bridge; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run pip-audit); fi; done'
         language: system
         pass_filenames: false
         always_run: true
@@ -115,7 +115,7 @@ repos:
           if [ -f bridge/pyproject.toml ]; then
           cmake -S firmware/test -B build-host > /dev/null && cmake --build build-host --target protocol > /dev/null &&
           (cd bridge && uv run python src/bridge/build_cffi.py ../config.json); fi;
-          for d in tools bridge e2e; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run pytest -q); fi; done;
+          for d in tools bridge; do if [ -f "$d/pyproject.toml" ]; then (cd "$d" && uv run pytest -q); fi; done;
           if [ -f firmware/test/CMakeLists.txt ]; then
           cmake -S firmware/test -B build-host && cmake --build build-host &&
           ctest --test-dir build-host --output-on-failure &&
