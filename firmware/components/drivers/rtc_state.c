@@ -34,8 +34,8 @@ typedef struct {
   uint64_t rtc_us;
 } rtc_clock_t;
 
-/* RTC_NOINIT_ATTR's section, spelt out because SafeLint can't parse the macro: never cleared by the startup
- * code, so all three survive every reset except power loss */
+/* RTC_NOINIT_ATTR's section, spelt out: never cleared by the startup code, so all three
+ * survive every reset except power loss */
 static __attribute__((section(".rtc_noinit"))) rtc_clock_t rtc_clock;
 static __attribute__((section(".rtc_noinit"))) profile_t rtc_profile;
 static __attribute__((section(".rtc_noinit"))) command_ids_t rtc_command_ids;

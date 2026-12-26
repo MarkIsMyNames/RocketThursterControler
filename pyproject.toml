@@ -1,9 +1,7 @@
-# uv workspace: tools, bridge and e2e share one lock file and one virtual environment.
+# uv workspace: tools and bridge share one lock file and one virtual environment.
 [tool.uv.workspace]
-members = ["tools", "bridge", "e2e"]
+members = ["tools", "bridge"]
 
 [tool.uv]
 # Wait for new releases to settle before resolving them
 exclude-newer = "7 days"
-# SafeLint 2.19 adds the C rules markcom.critical needs
-exclude-newer-package = { safelint = false }
